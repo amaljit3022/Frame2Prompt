@@ -31,6 +31,12 @@ def safe_name(filename: str) -> str:
     return f"{uuid.uuid4().hex}{suffix}"
 
 
+def safe_project_id(project_id: str) -> str:
+    if len(project_id) != 32 or not project_id.isalnum():
+        raise PipelineError("Invalid project identifier")
+    return project_id
+
+
 def require_binary(binary: str) -> None:
     if shutil.which(binary) is None:
         raise PipelineError(f"Required binary is unavailable: {binary}")
@@ -61,27 +67,38 @@ def ffprobe(path: Path, settings: Settings) -> dict:
     return payload
 
 
-def write_upload(source, filename: str, settings: Settings) -> tuple[Path, str]:
-    destination_dir = settings.media_root
-    destination_dir.mkdir(parents=True, exist_ok=True)
-    destination = destination_dir / safe_name(filename)
+def write_upload(source, filename: str, project_id: str, settings: Settings) -> tuple[Path, str]:
+    project_id = safe_project_id(project_id)
+    suffix = Path(safe_name(filename)).suffix
+    incoming_dir = settings.media_root / ".incoming"
+    incoming_dir.mkdir(parents=True, exist_ok=True)
+    temporary = incoming_dir / f"{uuid.uuid4().hex}{suffix}"
     hasher = hashlib.sha256()
     total = 0
-    with destination.open("xb") as output:
+    with temporary.open("xb") as output:
         while chunk := source.read(1024 * 1024):
             total += len(chunk)
             if total > settings.max_upload_bytes:
                 output.close()
-                destination.unlink(missing_ok=True)
+                temporary.unlink(missing_ok=True)
                 raise PipelineError("Upload exceeds configured size limit")
             hasher.update(chunk)
             output.write(chunk)
-    return destination, hasher.hexdigest()
+    content_hash = hasher.hexdigest()
+    destination = settings.media_root / project_id / content_hash / f"original{suffix}"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        temporary.unlink(missing_ok=True)
+    else:
+        temporary.replace(destination)
+    return destination, content_hash
 
 
-def generate_proxy(source: Path, content_hash: str, settings: Settings) -> Path | None:
+def generate_proxy(
+    source: Path, project_id: str, content_hash: str, settings: Settings
+) -> Path | None:
     require_binary(settings.ffmpeg_binary)
-    destination = settings.derived_root / content_hash / "proxy.mp4"
+    destination = settings.derived_root / safe_project_id(project_id) / content_hash / "proxy.mp4"
     if destination.exists():
         return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -106,7 +123,9 @@ def generate_proxy(source: Path, content_hash: str, settings: Settings) -> Path 
     return destination
 
 
-def detect_scenes(source: Path, content_hash: str, settings: Settings) -> list[DetectedScene]:
+def detect_scenes(
+    source: Path, project_id: str, content_hash: str, settings: Settings
+) -> list[DetectedScene]:
     require_binary(settings.ffmpeg_binary)
     metadata = ffprobe(source, settings)
     duration = float(metadata["format"].get("duration", 0))
@@ -125,7 +144,13 @@ def detect_scenes(source: Path, content_hash: str, settings: Settings) -> list[D
     result: list[DetectedScene] = []
     for number, (start, end) in enumerate(cuts):
         timestamp = start + ((end - start) / 2)
-        frame = settings.derived_root / content_hash / "frames" / f"scene-{number:04d}.jpg"
+        frame = (
+            settings.derived_root
+            / safe_project_id(project_id)
+            / content_hash
+            / "frames"
+            / f"scene-{number:04d}.jpg"
+        )
         if not frame.exists():
             frame.parent.mkdir(parents=True, exist_ok=True)
             extract = subprocess.run(

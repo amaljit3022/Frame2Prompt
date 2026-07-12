@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     enable_langfuse: bool = False
     enable_promptfoo: bool = False
     log_level: str = "INFO"
+    cors_origins: str = "http://127.0.0.1:3000,http://localhost:3000"
     ffmpeg_binary: str = "ffmpeg"
     ffprobe_binary: str = "ffprobe"
 
@@ -33,3 +34,7 @@ class Settings(BaseSettings):
         if self.database_url:
             return self.database_url
         return f"sqlite:///{self.storage_root.resolve() / 'frame2prompt.db'}"
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

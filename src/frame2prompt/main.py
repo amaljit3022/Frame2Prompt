@@ -5,6 +5,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -49,6 +50,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         event(logger, "application_stopped")
 
     app = FastAPI(title="Frame2Prompt", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.get("/health")
     def health() -> dict:
@@ -69,12 +77,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(400, "Cloud analysis requires explicit transfer confirmation")
         if not file.filename:
             raise HTTPException(400, "A filename is required")
+        if not app.state.store.project_exists(project_id):
+            raise HTTPException(404, "Project not found")
         try:
-            original, content_hash = write_upload(file.file, file.filename, config)
+            original, content_hash = write_upload(file.file, file.filename, project_id, config)
+            existing = app.state.store.media_by_project_hash(project_id, content_hash)
+            if existing:
+                event(
+                    logger,
+                    "pipeline_deduplicated",
+                    project_id=project_id,
+                    content_hash=content_hash,
+                    media_id=existing["media"]["id"],
+                )
+                return existing
             event(logger, "pipeline_stage_succeeded", stage="ingestion", content_hash=content_hash)
             metadata = ffprobe(original, config)
             event(logger, "pipeline_stage_succeeded", stage="metadata", content_hash=content_hash)
-            proxy = generate_proxy(original, content_hash, config)
+            proxy = generate_proxy(original, project_id, content_hash, config)
             event(
                 logger,
                 "pipeline_stage_completed",
@@ -96,7 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     },
                 }
             )
-            scenes = detect_scenes(original, content_hash, config)
+            scenes = detect_scenes(original, project_id, content_hash, config)
             event(
                 logger,
                 "pipeline_stage_succeeded",

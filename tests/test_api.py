@@ -33,3 +33,23 @@ def test_project_is_persisted_in_sqlite(tmp_path) -> None:
         duplicate = client.post("/projects", json={"name": "Second"}).json()
     assert project["id"] != duplicate["id"]
     assert (tmp_path / "frame2prompt.db").exists()
+
+
+def test_browser_origin_is_limited_to_local_web_app(tmp_path) -> None:
+    with TestClient(create_app(Settings(storage_root=tmp_path))) as client:
+        allowed = client.options(
+            "/projects",
+            headers={
+                "Origin": "http://127.0.0.1:3000",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        rejected = client.options(
+            "/projects",
+            headers={
+                "Origin": "https://untrusted.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+    assert allowed.headers["access-control-allow-origin"] == "http://127.0.0.1:3000"
+    assert rejected.status_code == 400

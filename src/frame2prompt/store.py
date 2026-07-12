@@ -21,6 +21,25 @@ class SqlStore:
             session.add(project)
         return {"id": project.id, "name": project.name}
 
+    def project_exists(self, project_id: str) -> bool:
+        with self.sessions() as session:
+            return session.get(Project, project_id) is not None
+
+    def media_by_project_hash(self, project_id: str, content_hash: str) -> dict[str, Any] | None:
+        with self.sessions() as session:
+            media = session.scalar(
+                select(MediaAsset).where(
+                    MediaAsset.project_id == project_id, MediaAsset.content_hash == content_hash
+                )
+            )
+            if not media:
+                return None
+            scenes = session.scalars(select(Scene).where(Scene.media_id == media.id)).all()
+            return {
+                "media": self._media_record(media),
+                "scenes": [self._scene_record(scene) for scene in scenes],
+            }
+
     def put_media(self, record: dict[str, Any]) -> dict[str, Any]:
         media = MediaAsset(
             id=uuid.uuid4().hex,
@@ -89,6 +108,18 @@ class SqlStore:
             )
             session.add(prompt)
         return {**payload, "id": prompt.id, "scene_id": scene_id, "version": version}
+
+    @staticmethod
+    def _media_record(media: MediaAsset) -> dict[str, Any]:
+        return {
+            "id": media.id,
+            "project_id": media.project_id,
+            "original_path": media.original_path,
+            "content_hash": media.content_hash,
+            "metadata": media.metadata_json,
+            "proxy_path": media.proxy_path,
+            "stages": media.stages_json,
+        }
 
     @staticmethod
     def _scene_record(scene: Scene) -> dict[str, Any]:

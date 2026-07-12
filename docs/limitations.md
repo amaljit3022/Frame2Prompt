@@ -12,11 +12,12 @@ This document is the authoritative list of known functional and engineering limi
 | Scene detection | PySceneDetect integration fixture test | The pipeline falls back to one scene if detection fails. |
 | SceneSpec and deterministic compiler | Domain/compiler unit tests | Only generic profiles are verified. |
 | Local API and browser build | FastAPI tests; `npm run lint`, `npm run build` | No browser-driven test has been run. |
+| Project/hash-organized local media and repeat-upload reuse | Pipeline/API tests | Dedupe is scoped to a project and synchronous. |
 
 ## Not implemented
 
 - The remaining planned persistence entities. Core projects, media, processing jobs, scenes, and prompt versions use transactional SQLAlchemy persistence and an Alembic baseline migration; SQLite and PostgreSQL 16 upgrades are tested.
-- Redis/Dramatiq/Celery worker execution, job restart UI, progress streaming, retries, or durable per-stage error records.
+- Redis/Dramatiq/Celery worker execution, job restart UI, progress streaming, retries, or durable per-stage error records. Repeated same-project uploads are deduplicated, but first-time processing remains synchronous.
 - Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or automatic SceneSpec analysis. The UI only supports manual summary editing.
 - Optical flow, lens/motion inference, feature matching, palette/contrast/blur measurements, audio analysis, or frame-range evidence generation.
 - Langfuse, Promptfoo, Qdrant, DSPy, commercial generation providers, generation comparison, multi-user access, auth, or deletion confirmation/audit events.

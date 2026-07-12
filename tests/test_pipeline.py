@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from frame2prompt.pipeline import PipelineError, detect_scenes, ffprobe
+from frame2prompt.pipeline import PipelineError, detect_scenes, ffprobe, write_upload
 from frame2prompt.settings import Settings
 
 
@@ -42,7 +42,7 @@ def test_probe_detects_and_extracts_without_changing_original(
     before = tiny_video.read_bytes()
     settings = Settings(storage_root=tmp_path / "storage")
     metadata = ffprobe(tiny_video, settings)
-    scenes = detect_scenes(tiny_video, "fixture-hash", settings)
+    scenes = detect_scenes(tiny_video, "a" * 32, "fixture-hash", settings)
     assert any(stream["codec_type"] == "video" for stream in metadata["streams"])
     assert scenes and scenes[0].keyframe_path.exists()
     assert tiny_video.read_bytes() == before
@@ -51,3 +51,18 @@ def test_probe_detects_and_extracts_without_changing_original(
 def test_unavailable_ffprobe_is_reported(tiny_video: Path, tmp_path: Path) -> None:
     with pytest.raises(PipelineError, match="unavailable"):
         ffprobe(tiny_video, Settings(storage_root=tmp_path, ffprobe_binary="missing-ffprobe"))
+
+
+def test_uploads_use_project_hash_paths_and_deduplicate_files(tmp_path: Path) -> None:
+    project_id = "a" * 32
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"same-video-content")
+    settings = Settings(storage_root=tmp_path / "storage")
+    with source.open("rb") as first:
+        original, content_hash = write_upload(first, "reference.mp4", project_id, settings)
+    with source.open("rb") as second:
+        duplicate, duplicate_hash = write_upload(second, "renamed.mp4", project_id, settings)
+    assert content_hash == duplicate_hash
+    assert original == duplicate
+    assert original.parent == settings.media_root / project_id / content_hash
+    assert original.read_bytes() == b"same-video-content"
