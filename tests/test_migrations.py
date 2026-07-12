@@ -3,7 +3,8 @@ import os
 import pytest
 from sqlalchemy import inspect
 
-from frame2prompt.database import create_database_engine, upgrade_database
+import frame2prompt.database as database
+from frame2prompt.database import create_database_engine, migration_root, upgrade_database
 
 
 def test_alembic_upgrade_creates_core_schema(tmp_path) -> None:
@@ -18,6 +19,17 @@ def test_alembic_upgrade_creates_core_schema(tmp_path) -> None:
         version = connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
         assert version == "20260712_01"
     engine.dispose()
+
+
+def test_migration_root_supports_container_working_directory(monkeypatch, tmp_path) -> None:
+    (tmp_path / "migrations").mkdir()
+    (tmp_path / "alembic.ini").touch()
+    fake_package = tmp_path / "site-packages" / "frame2prompt" / "database.py"
+    fake_package.parent.mkdir(parents=True)
+    fake_package.touch()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(database, "__file__", str(fake_package))
+    assert migration_root() == tmp_path
 
 
 def test_alembic_upgrade_creates_core_schema_in_postgresql() -> None:

@@ -9,6 +9,10 @@
 5. Run `npm run test:e2e` in `web` for the Chromium upload-to-timeline browser check. It starts isolated API/web servers on ports 40123/40124 and stores test output in ignored `.e2e-data`, avoiding interference with manually running development servers.
 6. Start the API with `uvicorn frame2prompt.main:app --reload`. The web app needs `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
 
+## Docker Compose
+
+Run `docker compose up --build` from `PROJECT_ROOT` to start the API, web app, and PostgreSQL. The only published loopback ports are `47180` for the API and `47181` for the web UI; support services stay on the internal Docker network. The API has a named `app-media` volume and PostgreSQL has `postgres-data`, so `docker compose down` preserves local work. Use `docker compose logs -f api` for JSON application logs. Do not use `docker compose down -v` unless you intend to erase the local database and derived media.
+
 ## Logging contract
 
 The API writes one JSON object per line to stdout. Every entry contains `timestamp`, `level`, `logger`, and `message`; pipeline entries also contain a safe `context` object. Never log request bodies, provider credentials, upload contents, or absolute original-media paths.

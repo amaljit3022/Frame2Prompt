@@ -22,9 +22,18 @@ def create_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+def migration_root() -> Path:
+    """Locate Alembic assets for either a source checkout or installed container package."""
+    candidates = [Path.cwd(), Path(__file__).resolve().parents[2]]
+    for candidate in candidates:
+        if (candidate / "alembic.ini").is_file() and (candidate / "migrations").is_dir():
+            return candidate
+    raise RuntimeError("Could not locate Alembic configuration and migrations")
+
+
 def upgrade_database(url: str) -> None:
     """Apply versioned schema migrations before accepting application requests."""
-    root = Path(__file__).resolve().parents[2]
+    root = migration_root()
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "migrations"))
     config.set_main_option("sqlalchemy.url", url)

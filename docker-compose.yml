@@ -1,19 +1,61 @@
+name: frame2prompt
+
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      FRAME2PROMPT_DATABASE_URL: postgresql+psycopg://frame2prompt:frame2prompt@postgres:5432/frame2prompt
+      FRAME2PROMPT_STORAGE_ROOT: /app/data
+      FRAME2PROMPT_CORS_ORIGINS: http://127.0.0.1:47181,http://localhost:47181
+      FRAME2PROMPT_LOCAL_ONLY: "true"
+    ports:
+      - "127.0.0.1:47180:8000"
+    volumes:
+      - app-media:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://127.0.0.1:47180
+    ports:
+      - "127.0.0.1:47181:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: frame2prompt
       POSTGRES_USER: frame2prompt
       POSTGRES_PASSWORD: frame2prompt
-    ports: ["5432:5432"]
-    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U frame2prompt -d frame2prompt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     profiles: ["worker"]
-    ports: ["6379:6379"]
+
   qdrant:
     image: qdrant/qdrant:v1.18.1
     profiles: ["semantic-search"]
-    ports: ["6333:6333"]
+
 volumes:
+  app-media:
   postgres-data:

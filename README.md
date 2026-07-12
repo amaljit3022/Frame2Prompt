@@ -35,6 +35,16 @@ The API is served at `http://127.0.0.1:8000`; use `GET /docs` for its interactiv
 
 The API applies Alembic migrations to the configured database on startup. See the [operator guide](docs/operations.md#database-migrations) before changing database configuration.
 
+## Docker
+
+Run the complete local stack with no common host ports:
+
+```powershell
+docker compose up --build
+```
+
+Open the web app at `http://127.0.0.1:47181`; the API is at `http://127.0.0.1:47180`. PostgreSQL, Redis, and Qdrant are internal-only by default, so they do not occupy host ports. Stop the stack with `docker compose down`; append `-v` only when you deliberately want to delete local database and media volumes.
+
 ## Verification
 
 ```powershell

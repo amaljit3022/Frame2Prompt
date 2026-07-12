@@ -12,6 +12,9 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Expose all prompt-driving SceneSpec fields for browser editing while preserving replaced observations in field history.
 - Render and reload versioned compiled prompt assets in the browser.
 - Export a SceneSpec and all saved prompt versions as JSON or Markdown from the browser.
+- Add a simple Docker Compose API/web/PostgreSQL stack using dedicated loopback ports.
+- Declare the API's Uvicorn runtime dependency so the Docker API image starts independently of local global packages.
+- Make Alembic migration discovery work from the packaged Docker API image.
 
 ## [0.1.0] - 2026-07-12
 

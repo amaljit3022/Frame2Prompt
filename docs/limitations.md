@@ -18,6 +18,7 @@ This document is the authoritative list of known functional and engineering limi
 | Browser editing of prompt-driving SceneSpec fields | Playwright Chromium test | Input values are editable; full revision-history browsing UI is not yet implemented. |
 | Browser compiled prompt asset display | Playwright Chromium test | The UI renders the latest stored version; version comparison and export controls remain pending. |
 | Scene-plus-prompt JSON and Markdown export | Store/API/browser-link tests | Browser provides download links; custom export templates remain pending. |
+| Docker Compose local stack | API health and web HTTP probes on ports 47180/47181 | Full container browser upload workflow is verified separately next. |
 
 ## Not implemented
 

@@ -17,6 +17,7 @@ dependencies = [
   "PyYAML>=6,<7",
   "scenedetect>=0.7,<0.8",
   "SQLAlchemy>=2.0,<3",
+  "uvicorn[standard]>=0.34,<1",
 ]
 
 [project.optional-dependencies]
