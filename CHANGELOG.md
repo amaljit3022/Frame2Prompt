@@ -1,0 +1,15 @@
+# Changelog
+
+This project follows Keep a Changelog and Semantic Versioning. Entries name the Git commit that introduced the change so any observed behavior can be traced to an exact diff.
+
+## [Unreleased]
+
+- Require staged code changes to include tests and documentation/changelog updates through the local change-control hook.
+
+## [0.1.0] - 2026-07-12
+
+- `d95d6a5` — Initial local-first MVP: upload, FFprobe, proxy/keyframes, scene detection, SceneSpec, compiler, exports, API and web shell.
+- `4c3c936` — Structured redacted logging and operational handoff documentation.
+- `2bfbcf4` — Transactional SQLAlchemy persistence for core workflow records.
+- `b45f704` — Alembic baseline migration and SQLite migration verification.
+- `ffa246b` — PostgreSQL 16 migration integration test and CI service.
