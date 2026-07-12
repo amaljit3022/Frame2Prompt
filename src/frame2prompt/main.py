@@ -11,13 +11,14 @@ from pydantic import BaseModel, Field
 
 from frame2prompt.compiler import compile_prompt
 from frame2prompt.database import create_database_engine, create_session_factory, upgrade_database
-from frame2prompt.domain import CompileRequest, SceneSpec
+from frame2prompt.domain import CompileRequest, Evidence, Observation, ObservationStatus, SceneSpec
 from frame2prompt.logging import configure_logging, event
 from frame2prompt.pipeline import (
     PipelineError,
     detect_scenes,
     ffprobe,
     generate_proxy,
+    measure_keyframe,
     write_upload,
 )
 from frame2prompt.settings import Settings
@@ -131,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "start_seconds": item.start_seconds,
                         "end_seconds": item.end_seconds,
                         "keyframe_path": str(item.keyframe_path),
-                        "scene_spec": SceneSpec.unknown().model_dump(mode="json"),
+                        "scene_spec": measured_scene_spec(item).model_dump(mode="json"),
                         "stage": "keyframe-selection:succeeded",
                     }
                     for item in scenes
@@ -189,6 +190,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return f"# Scene {scene_id}\n\n```json\n{json.dumps(scene, indent=2)}\n```\n"
 
     return app
+
+
+def measured_scene_spec(scene) -> SceneSpec:
+    measurements = measure_keyframe(scene.keyframe_path)
+    evidence = [
+        Evidence(
+            timestamp_start_seconds=scene.start_seconds,
+            timestamp_end_seconds=scene.end_seconds,
+        )
+    ]
+    observed = {
+        "confidence": measurements.confidence,
+        "source": "opencv-local",
+        "status": ObservationStatus.OBSERVED,
+        "evidence": evidence,
+    }
+    return SceneSpec.unknown().model_copy(
+        update={
+            "palette": Observation(value=measurements.palette, **observed),
+            "lighting": Observation(value=measurements.lighting, **observed),
+            "texture": Observation(value=measurements.texture, **observed),
+        }
+    )
 
 
 app = create_app()

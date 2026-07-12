@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from frame2prompt.pipeline import PipelineError, detect_scenes, ffprobe, write_upload
+from frame2prompt.pipeline import (
+    PipelineError,
+    detect_scenes,
+    ffprobe,
+    measure_keyframe,
+    write_upload,
+)
 from frame2prompt.settings import Settings
 
 
@@ -51,6 +57,16 @@ def test_probe_detects_and_extracts_without_changing_original(
 def test_unavailable_ffprobe_is_reported(tiny_video: Path, tmp_path: Path) -> None:
     with pytest.raises(PipelineError, match="unavailable"):
         ffprobe(tiny_video, Settings(storage_root=tmp_path, ffprobe_binary="missing-ffprobe"))
+
+
+def test_keyframe_measurements_are_local_and_descriptive(tiny_video: Path, tmp_path: Path) -> None:
+    settings = Settings(storage_root=tmp_path / "storage")
+    frame = detect_scenes(tiny_video, "a" * 32, "fixture-hash", settings)[0].keyframe_path
+    measurements = measure_keyframe(frame)
+    assert measurements.palette.startswith("average palette #")
+    assert measurements.lighting in {"low-key", "mid-key", "high-key"}
+    assert measurements.texture in {"low visual texture", "detailed visual texture"}
+    assert measurements.confidence == 1.0
 
 
 def test_uploads_use_project_hash_paths_and_deduplicate_files(tmp_path: Path) -> None:

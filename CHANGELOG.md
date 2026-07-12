@@ -8,6 +8,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Store local media by project and content hash, deduplicate repeat uploads, and permit only configured local browser origins.
 - Add Playwright Chromium coverage for the browser project-creation and upload-readiness flow.
 - Verify synthetic-video upload through scene/keyframe timeline rendering in Playwright.
+- Populate initial SceneSpec palette, lighting, and texture from local OpenCV keyframe measurements.
 
 ## [0.1.0] - 2026-07-12
 

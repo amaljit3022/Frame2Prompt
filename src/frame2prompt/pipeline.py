@@ -8,6 +8,9 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+import cv2
+import numpy as np
+
 from frame2prompt.settings import Settings
 
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
@@ -22,6 +25,14 @@ class DetectedScene:
     start_seconds: float
     end_seconds: float
     keyframe_path: Path
+
+
+@dataclass(frozen=True)
+class VisualMeasurements:
+    palette: str
+    lighting: str
+    texture: str
+    confidence: float
 
 
 def safe_name(filename: str) -> str:
@@ -175,3 +186,26 @@ def detect_scenes(
                 raise PipelineError("FFmpeg could not extract a representative keyframe")
         result.append(DetectedScene(start, end, frame))
     return result
+
+
+def measure_keyframe(path: Path) -> VisualMeasurements:
+    """Measure broad visual properties locally; classifications are not model inferences."""
+    image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if image is None:
+        raise PipelineError("OpenCV could not read the representative keyframe")
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    mean_rgb = np.mean(rgb, axis=(0, 1)).round().astype(int)
+    red, green, blue = (int(channel) for channel in mean_rgb)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    luminance = float(np.mean(gray))
+    contrast = float(np.std(gray))
+    sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    lighting = "low-key" if luminance < 85 else "high-key" if luminance > 170 else "mid-key"
+    texture = "low visual texture" if sharpness < 20 else "detailed visual texture"
+    palette = f"average palette #{red:02x}{green:02x}{blue:02x}; contrast {contrast:.0f}"
+    return VisualMeasurements(
+        palette=palette,
+        lighting=lighting,
+        texture=texture,
+        confidence=1.0,
+    )
