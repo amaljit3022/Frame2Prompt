@@ -6,7 +6,7 @@
 2. Confirm `PROJECT_ROOT` resolves to the repository root and make no writes outside it.
 3. Copy `.env.example` to `.env`; do not commit it. Set `FRAME2PROMPT_DATABASE_URL` to a local SQLite URL for development or a PostgreSQL URL for a deliberate production setup. Keep `FRAME2PROMPT_LOCAL_ONLY=true` and cloud VLM disabled unless a deliberate integration increment changes both code and documentation.
 4. Install Python dependencies, run `pytest -q` and `ruff check .`; install web dependencies and run `npm run lint`, `npm run build` in `web`.
-5. Run `npm run test:e2e` in `web` for the Chromium project-creation browser check. It starts isolated API/web servers on ports 40123/40124, avoiding interference with manually running development servers.
+5. Run `npm run test:e2e` in `web` for the Chromium upload-to-timeline browser check. It starts isolated API/web servers on ports 40123/40124 and stores test output in ignored `.e2e-data`, avoiding interference with manually running development servers.
 5. Start the API with `uvicorn frame2prompt.main:app --reload`. The web app needs `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
 
 ## Logging contract

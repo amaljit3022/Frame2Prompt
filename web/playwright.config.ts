@@ -11,6 +11,7 @@ export default defineConfig({
       env: {
         FRAME2PROMPT_CORS_ORIGINS:
           "http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:40124",
+        FRAME2PROMPT_STORAGE_ROOT: ".e2e-data",
       },
       url: "http://127.0.0.1:40123/health",
       reuseExistingServer: false,

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import path from "path";
 
 test("creates a project and enables local video upload", async ({ page }) => {
   await page.goto("/");
@@ -9,5 +10,12 @@ test("creates a project and enables local video upload", async ({ page }) => {
   await page.getByRole("button", { name: "Create project" }).click();
 
   await expect(page.getByRole("status")).toContainText("Project “Browser flow” is ready.");
-  await expect(page.getByLabel("Upload authorised local video")).toBeEnabled();
+  const video = page.getByLabel("Upload authorised local video");
+  await expect(video).toBeEnabled();
+  await video.setInputFiles(path.resolve(__dirname, "../../../tests/fixtures/scene-cut.mp4"));
+
+  await expect(page.getByRole("status")).toContainText(/scene\(s\) detected/, {
+    timeout: 30_000,
+  });
+  await expect(page.getByText("Keyframe extracted").first()).toBeVisible();
 });
