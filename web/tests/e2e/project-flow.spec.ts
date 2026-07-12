@@ -5,6 +5,7 @@ test("creates a project and enables local video upload", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Frame2Prompt" })).toBeVisible();
   await expect(page.getByText("Your detected scenes will appear here.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose video" })).toBeDisabled();
 
   await page.getByLabel("Project name").fill("Browser flow");
   await page.getByRole("button", { name: "Create project" }).click();
@@ -12,6 +13,7 @@ test("creates a project and enables local video upload", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Project “Browser flow” is ready.");
   const video = page.getByLabel("Upload authorised local video");
   await expect(video).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose video" })).toBeEnabled();
   await video.setInputFiles(path.resolve(__dirname, "../../../tests/fixtures/scene-cut.mp4"));
 
   await expect(page.getByRole("status")).toContainText(/scene\(s\) detected/, {

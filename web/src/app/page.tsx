@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 type Observation = { value: unknown; confidence?: number | null; source?: string; status?: string; evidence?: unknown[]; history?: Observation[] };
 type Scene = { id: string; start_seconds: number; end_seconds: number; keyframe_path: string; scene_spec: Record<string, Observation> };
@@ -23,6 +23,7 @@ export default function Home() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [prompt, setPrompt] = useState<PromptAsset | null>(null);
   const [status, setStatus] = useState("Create a project, then add an authorised local video.");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function selectScene(scene: Scene) {
     setSelected(scene); setDraft(draftFor(scene)); setPrompt(null);
@@ -40,12 +41,14 @@ export default function Home() {
   }
   async function upload(file: File) {
     if (!projectId) return;
-    setStatus("Probing media, creating a proxy, detecting scenes, and extracting keyframes…");
-    const body = new FormData(); body.append("file", file);
-    const response = await fetch(`${apiBase}/projects/${projectId}/media`, { method: "POST", body }); const data = await response.json();
-    if (!response.ok) { setStatus(data.detail ?? "Upload failed."); return; }
-    setScenes(data.scenes); if (data.scenes[0]) await selectScene(data.scenes[0]);
-    setStatus(`${data.scenes.length} scene(s) detected. Select one to edit its canonical SceneSpec.`);
+    try {
+      setStatus("Probing media, creating a proxy, detecting scenes, and extracting keyframes…");
+      const body = new FormData(); body.append("file", file);
+      const response = await fetch(`${apiBase}/projects/${projectId}/media`, { method: "POST", body }); const data = await response.json();
+      if (!response.ok) { setStatus(data.detail ?? "Upload failed."); return; }
+      setScenes(data.scenes); if (data.scenes[0]) await selectScene(data.scenes[0]);
+      setStatus(`${data.scenes.length} scene(s) detected. Select one to edit its canonical SceneSpec.`);
+    } catch { setStatus("Could not upload to the local API. Check that the Docker API is running."); }
   }
   async function saveAndCompile() {
     if (!selected) return;
@@ -66,7 +69,7 @@ export default function Home() {
 
   return <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-8 px-6 py-12">
     <header><p className="font-mono text-sm text-cyan-300">LOCAL-FIRST VIDEO ANALYSIS</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Frame2Prompt</h1><p className="mt-3 max-w-2xl text-zinc-400">Turn authorised reference footage into evidence-backed, editable cinematic prompt assets.</p></header>
-    <section className="grid gap-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 md:grid-cols-[1fr_auto]"><form onSubmit={createProject} className="flex gap-3"><input aria-label="Project name" required value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="Project name" className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2" /><button className="rounded-md bg-cyan-400 px-4 py-2 font-medium text-zinc-950">Create project</button></form><label className={`cursor-pointer rounded-md border px-4 py-2 text-center ${projectId ? "border-cyan-400 text-cyan-300" : "border-zinc-700 text-zinc-500"}`}>Upload video<input aria-label="Upload authorised local video" disabled={!projectId} className="hidden" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /></label></section>
+    <section className="grid gap-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 md:grid-cols-[1fr_auto]"><form onSubmit={createProject} className="flex gap-3"><input aria-label="Project name" required value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="Project name" className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2" /><button className="rounded-md bg-cyan-400 px-4 py-2 font-medium text-zinc-950">Create project</button></form><div><button type="button" disabled={!projectId} onClick={() => fileInputRef.current?.click()} className="rounded-md border border-cyan-400 px-4 py-2 text-center text-cyan-300 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:text-zinc-500">Choose video</button><input ref={fileInputRef} aria-label="Upload authorised local video" disabled={!projectId} className="hidden" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /><p className="mt-1 text-xs text-zinc-500">{projectId ? "MP4, MOV, MKV, or WebM" : "Create a project to enable upload"}</p></div></section>
     <p role="status" className="rounded-md border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300">{status}</p>
     <section className="grid gap-6 lg:grid-cols-[1.3fr_1fr]"><div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5"><h2 className="font-semibold">Scene timeline</h2><div className="mt-5 flex min-h-28 items-center gap-2 rounded-lg bg-zinc-950 p-3">{scenes.length === 0 ? <p className="text-sm text-zinc-500">Your detected scenes will appear here.</p> : scenes.map((scene) => <button key={scene.id} onClick={() => void selectScene(scene)} className={`min-w-20 flex-1 rounded p-3 text-left text-sm ${selected?.id === scene.id ? "bg-cyan-400 text-zinc-950" : "bg-zinc-800 text-zinc-300"}`}><span className="block font-mono">{scene.start_seconds.toFixed(1)}–{scene.end_seconds.toFixed(1)}s</span><span className="mt-1 block opacity-75">Keyframe extracted</span></button>)}</div></div>
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5"><h2 className="font-semibold">SceneSpec editor</h2><p className="mt-2 text-sm text-zinc-400">Editing a measured field keeps its original observation in revision history.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{editorFields.map((field) => <label key={field.key} className={`block text-sm text-zinc-400 ${field.multiline ? "md:col-span-2" : ""}`}><span>{field.label}{field.list ? " (comma-separated)" : ""}</span>{field.multiline ? <textarea aria-label={field.label} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} disabled={!selected} className="mt-1 h-20 w-full rounded-md border border-zinc-700 bg-zinc-950 p-2 text-zinc-100" /> : <input aria-label={field.label} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} disabled={!selected} className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 p-2 text-zinc-100" />}</label>)}</div><button disabled={!selected} onClick={saveAndCompile} className="mt-4 rounded-md bg-cyan-400 px-4 py-2 font-medium text-zinc-950 disabled:opacity-40">Save & compile generic cinematic prompt</button></div></section>

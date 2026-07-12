@@ -15,6 +15,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Add a simple Docker Compose API/web/PostgreSQL stack using dedicated loopback ports.
 - Declare the API's Uvicorn runtime dependency so the Docker API image starts independently of local global packages.
 - Make Alembic migration discovery work from the packaged Docker API image.
+- Replace the ambiguous hidden upload control with an explicit project-gated file-picker button and failure feedback.
 
 ## [0.1.0] - 2026-07-12
 
