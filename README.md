@@ -14,6 +14,8 @@ Local-first reference-video analysis for turning authorised footage into editabl
 
 See [architecture overview](docs/architecture/overview.md), [roadmap](docs/roadmap.md), and [third-party register](THIRD_PARTY_COMPONENTS.md).
 
+Read [limitations](docs/limitations.md) before operating or extending the MVP, and use the [operator guide](docs/operations.md) for reproducible setup and log interpretation.
+
 ## Safety and scope
 
 Only upload media you own or are authorised to analyse. Frame2Prompt does not download from platforms, scrape media, or transmit media to cloud providers unless an explicit provider is configured and a caller confirms the transfer.

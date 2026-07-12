@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -9,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from frame2prompt.compiler import compile_prompt
 from frame2prompt.domain import CompileRequest, SceneSpec
+from frame2prompt.logging import configure_logging, event
 from frame2prompt.pipeline import (
     PipelineError,
     detect_scenes,
@@ -18,6 +20,8 @@ from frame2prompt.pipeline import (
 )
 from frame2prompt.settings import Settings
 from frame2prompt.store import LocalStore
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectInput(BaseModel):
@@ -30,12 +34,15 @@ class SceneSpecInput(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
+    configure_logging(config.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         config.storage_root.mkdir(parents=True, exist_ok=True)
         app.state.store = LocalStore(config.storage_root)
+        event(logger, "application_started", local_only=config.local_only)
         yield
+        event(logger, "application_stopped")
 
     app = FastAPI(title="Frame2Prompt", version="0.1.0", lifespan=lifespan)
 
@@ -45,20 +52,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/projects")
     def create_project(payload: ProjectInput) -> dict:
-        return app.state.store.create_project(payload.name)
+        project = app.state.store.create_project(payload.name)
+        event(logger, "project_created", project_id=project["id"])
+        return project
 
     @app.post("/projects/{project_id}/media")
     def upload_media(
         project_id: str, file: UploadFile = File(...), cloud_transfer_confirmed: bool = Form(False)
     ) -> dict:
         if config.enable_cloud_vlm and not cloud_transfer_confirmed:
+            event(logger, "cloud_transfer_rejected", project_id=project_id)
             raise HTTPException(400, "Cloud analysis requires explicit transfer confirmation")
         if not file.filename:
             raise HTTPException(400, "A filename is required")
         try:
             original, content_hash = write_upload(file.file, file.filename, config)
+            event(logger, "pipeline_stage_succeeded", stage="ingestion", content_hash=content_hash)
             metadata = ffprobe(original, config)
+            event(logger, "pipeline_stage_succeeded", stage="metadata", content_hash=content_hash)
             proxy = generate_proxy(original, content_hash, config)
+            event(
+                logger,
+                "pipeline_stage_completed",
+                stage="proxy",
+                content_hash=content_hash,
+                status="succeeded" if proxy else "skipped",
+            )
             media = app.state.store.put_media(
                 {
                     "project_id": project_id,
@@ -74,6 +93,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 }
             )
             scenes = detect_scenes(original, content_hash, config)
+            event(
+                logger,
+                "pipeline_stage_succeeded",
+                stage="scene_detection_and_keyframes",
+                content_hash=content_hash,
+                scene_count=len(scenes),
+            )
             scene_records = app.state.store.put_scenes(
                 media["id"],
                 [
@@ -89,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             return {"media": media, "scenes": scene_records}
         except PipelineError as exc:
+            event(logger, "pipeline_stage_failed", project_id=project_id, reason=str(exc))
             raise HTTPException(400, str(exc)) from exc
 
     @app.get("/scenes/{scene_id}")
@@ -118,7 +145,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
         compiled = compile_prompt(SceneSpec.model_validate(scene["scene_spec"]), request)
-        return app.state.store.put_prompt(scene_id, compiled.model_dump(mode="json"))
+        prompt = app.state.store.put_prompt(scene_id, compiled.model_dump(mode="json"))
+        event(logger, "prompt_compiled", scene_id=scene_id, version=prompt["version"])
+        return prompt
 
     @app.get("/scenes/{scene_id}/export.json")
     def export_json(scene_id: str) -> dict:

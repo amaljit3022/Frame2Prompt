@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     enable_qdrant: bool = False
     enable_langfuse: bool = False
     enable_promptfoo: bool = False
+    log_level: str = "INFO"
     ffmpeg_binary: str = "ffmpeg"
     ffprobe_binary: str = "ffprobe"
 

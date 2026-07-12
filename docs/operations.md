@@ -1,0 +1,30 @@
+# Operator and logging guide
+
+## Start from a clean checkout
+
+1. Read `AGENTS.md`, `README.md`, `docs/limitations.md`, `docs/architecture/overview.md`, and `THIRD_PARTY_COMPONENTS.md`.
+2. Confirm `PROJECT_ROOT` resolves to the repository root and make no writes outside it.
+3. Copy `.env.example` to `.env`; do not commit it. Keep `FRAME2PROMPT_LOCAL_ONLY=true` and cloud VLM disabled unless a deliberate integration increment changes both code and documentation.
+4. Install Python dependencies, run `pytest -q` and `ruff check .`; install web dependencies and run `npm run lint`, `npm run build` in `web`.
+5. Start the API with `uvicorn frame2prompt.main:app --reload`. The web app needs `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
+
+## Logging contract
+
+The API writes one JSON object per line to stdout. Every entry contains `timestamp`, `level`, `logger`, and `message`; pipeline entries also contain a safe `context` object. Never log request bodies, provider credentials, upload contents, or absolute original-media paths.
+
+Expected messages include `application_started`, `project_created`, `pipeline_stage_succeeded`, `pipeline_stage_completed`, `pipeline_stage_failed`, `cloud_transfer_rejected`, and `prompt_compiled`. Log context uses project IDs, scene IDs, content hashes, stage names, counts, and safe failure reasons.
+
+`FRAME2PROMPT_LOG_LEVEL` controls verbosity. Secret-looking context keys (`api_key`, `authorization`, `password`, `secret`, `token`) are redacted by the formatter; this is defense in depth, not permission to pass secrets into logs.
+
+## Troubleshooting
+
+| Symptom | First check | Safe next step |
+| --- | --- | --- |
+| Upload rejected | JSON log `pipeline_stage_failed` reason | Verify extension, size, and `ffprobe -version`. |
+| No proxy | `pipeline_stage_completed` with `skipped` | Inspect local FFmpeg codec support; original media remains intact. |
+| One scene for a multi-cut video | No detector-specific error is currently retained | Re-run fixture/manual reproduction; implement explicit detector failure persistence. |
+| UI cannot reach API | Browser network request and API `/health` | Set `NEXT_PUBLIC_API_URL`; add CORS only as a scoped future change. |
+
+## Handoff rules for an AI or engineer
+
+Begin with a small, testable increment. Update the capability matrix/licence audit before adding an upstream dependency; update the limitation list when a limitation is removed or discovered. Do not call a feature production-ready until its tests and an operator-visible failure path exist. Preserve Git history; do not replace the JSON store silently—write a migration plan first.
