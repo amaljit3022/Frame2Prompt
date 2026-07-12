@@ -1,0 +1,152 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import subprocess
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+from frame2prompt.settings import Settings
+
+ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
+
+
+class PipelineError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class DetectedScene:
+    start_seconds: float
+    end_seconds: float
+    keyframe_path: Path
+
+
+def safe_name(filename: str) -> str:
+    suffix = Path(filename).suffix.lower()
+    if suffix not in ALLOWED_EXTENSIONS:
+        raise PipelineError("Unsupported video file type")
+    return f"{uuid.uuid4().hex}{suffix}"
+
+
+def require_binary(binary: str) -> None:
+    if shutil.which(binary) is None:
+        raise PipelineError(f"Required binary is unavailable: {binary}")
+
+
+def ffprobe(path: Path, settings: Settings) -> dict:
+    require_binary(settings.ffprobe_binary)
+    result = subprocess.run(
+        [
+            settings.ffprobe_binary,
+            "-v",
+            "error",
+            "-show_format",
+            "-show_streams",
+            "-of",
+            "json",
+            str(path),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        raise PipelineError("FFprobe could not read the uploaded video")
+    payload = json.loads(result.stdout)
+    if not any(stream.get("codec_type") == "video" for stream in payload.get("streams", [])):
+        raise PipelineError("Uploaded file does not contain a video stream")
+    return payload
+
+
+def write_upload(source, filename: str, settings: Settings) -> tuple[Path, str]:
+    destination_dir = settings.media_root
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    destination = destination_dir / safe_name(filename)
+    hasher = hashlib.sha256()
+    total = 0
+    with destination.open("xb") as output:
+        while chunk := source.read(1024 * 1024):
+            total += len(chunk)
+            if total > settings.max_upload_bytes:
+                output.close()
+                destination.unlink(missing_ok=True)
+                raise PipelineError("Upload exceeds configured size limit")
+            hasher.update(chunk)
+            output.write(chunk)
+    return destination, hasher.hexdigest()
+
+
+def generate_proxy(source: Path, content_hash: str, settings: Settings) -> Path | None:
+    require_binary(settings.ffmpeg_binary)
+    destination = settings.derived_root / content_hash / "proxy.mp4"
+    if destination.exists():
+        return destination
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        settings.ffmpeg_binary,
+        "-y",
+        "-i",
+        str(source),
+        "-vf",
+        "scale='min(854,iw)':-2",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "28",
+        "-an",
+        str(destination),
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
+    if result.returncode:
+        destination.unlink(missing_ok=True)
+        return None
+    return destination
+
+
+def detect_scenes(source: Path, content_hash: str, settings: Settings) -> list[DetectedScene]:
+    require_binary(settings.ffmpeg_binary)
+    metadata = ffprobe(source, settings)
+    duration = float(metadata["format"].get("duration", 0))
+    if duration <= 0:
+        raise PipelineError("Video duration is not available")
+    cuts: list[tuple[float, float]] = []
+    try:
+        from scenedetect import ContentDetector, detect
+
+        raw = detect(str(source), ContentDetector())
+        cuts = [(start.get_seconds(), end.get_seconds()) for start, end in raw]
+    except Exception:  # Detector failures preserve a usable single-scene workflow.
+        cuts = []
+    if not cuts:
+        cuts = [(0.0, duration)]
+    result: list[DetectedScene] = []
+    for number, (start, end) in enumerate(cuts):
+        timestamp = start + ((end - start) / 2)
+        frame = settings.derived_root / content_hash / "frames" / f"scene-{number:04d}.jpg"
+        if not frame.exists():
+            frame.parent.mkdir(parents=True, exist_ok=True)
+            extract = subprocess.run(
+                [
+                    settings.ffmpeg_binary,
+                    "-y",
+                    "-ss",
+                    f"{timestamp:.3f}",
+                    "-i",
+                    str(source),
+                    "-frames:v",
+                    "1",
+                    "-q:v",
+                    "2",
+                    str(frame),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if extract.returncode:
+                raise PipelineError("FFmpeg could not extract a representative keyframe")
+        result.append(DetectedScene(start, end, frame))
+    return result

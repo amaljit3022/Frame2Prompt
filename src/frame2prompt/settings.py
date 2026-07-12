@@ -1,0 +1,27 @@
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="FRAME2PROMPT_")
+
+    storage_root: Path = Field(default=Path("data"))
+    max_upload_bytes: int = Field(default=100 * 1024 * 1024, gt=0)
+    local_only: bool = True
+    enable_cloud_vlm: bool = False
+    enable_redis: bool = False
+    enable_qdrant: bool = False
+    enable_langfuse: bool = False
+    enable_promptfoo: bool = False
+    ffmpeg_binary: str = "ffmpeg"
+    ffprobe_binary: str = "ffprobe"
+
+    @property
+    def media_root(self) -> Path:
+        return self.storage_root.resolve() / "media"
+
+    @property
+    def derived_root(self) -> Path:
+        return self.storage_root.resolve() / "derived"

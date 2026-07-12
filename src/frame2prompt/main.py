@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+import json
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
+
+from frame2prompt.compiler import compile_prompt
+from frame2prompt.domain import CompileRequest, SceneSpec
+from frame2prompt.pipeline import (
+    PipelineError,
+    detect_scenes,
+    ffprobe,
+    generate_proxy,
+    write_upload,
+)
+from frame2prompt.settings import Settings
+from frame2prompt.store import LocalStore
+
+
+class ProjectInput(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class SceneSpecInput(BaseModel):
+    scene_spec: SceneSpec
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        config.storage_root.mkdir(parents=True, exist_ok=True)
+        app.state.store = LocalStore(config.storage_root)
+        yield
+
+    app = FastAPI(title="Frame2Prompt", version="0.1.0", lifespan=lifespan)
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"status": "ok", "local_only": config.local_only}
+
+    @app.post("/projects")
+    def create_project(payload: ProjectInput) -> dict:
+        return app.state.store.create_project(payload.name)
+
+    @app.post("/projects/{project_id}/media")
+    def upload_media(
+        project_id: str, file: UploadFile = File(...), cloud_transfer_confirmed: bool = Form(False)
+    ) -> dict:
+        if config.enable_cloud_vlm and not cloud_transfer_confirmed:
+            raise HTTPException(400, "Cloud analysis requires explicit transfer confirmation")
+        if not file.filename:
+            raise HTTPException(400, "A filename is required")
+        try:
+            original, content_hash = write_upload(file.file, file.filename, config)
+            metadata = ffprobe(original, config)
+            proxy = generate_proxy(original, content_hash, config)
+            media = app.state.store.put_media(
+                {
+                    "project_id": project_id,
+                    "original_path": str(original),
+                    "content_hash": content_hash,
+                    "metadata": metadata,
+                    "proxy_path": str(proxy) if proxy else None,
+                    "stages": {
+                        "ingestion": "succeeded",
+                        "metadata": "succeeded",
+                        "proxy": "succeeded" if proxy else "skipped",
+                    },
+                }
+            )
+            scenes = detect_scenes(original, content_hash, config)
+            scene_records = app.state.store.put_scenes(
+                media["id"],
+                [
+                    {
+                        "start_seconds": item.start_seconds,
+                        "end_seconds": item.end_seconds,
+                        "keyframe_path": str(item.keyframe_path),
+                        "scene_spec": SceneSpec.unknown().model_dump(mode="json"),
+                        "stage": "keyframe-selection:succeeded",
+                    }
+                    for item in scenes
+                ],
+            )
+            return {"media": media, "scenes": scene_records}
+        except PipelineError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/scenes/{scene_id}")
+    def get_scene(scene_id: str) -> dict:
+        try:
+            return app.state.store.scene(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+
+    @app.put("/scenes/{scene_id}/scene-spec")
+    def save_scene_spec(scene_id: str, payload: SceneSpecInput) -> dict:
+        try:
+            return app.state.store.update_scene(
+                scene_id,
+                {
+                    "scene_spec": payload.scene_spec.model_dump(mode="json"),
+                    "stage": "human-correction:succeeded",
+                },
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+
+    @app.post("/scenes/{scene_id}/prompts")
+    def create_prompt(scene_id: str, request: CompileRequest) -> dict:
+        try:
+            scene = app.state.store.scene(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+        compiled = compile_prompt(SceneSpec.model_validate(scene["scene_spec"]), request)
+        return app.state.store.put_prompt(scene_id, compiled.model_dump(mode="json"))
+
+    @app.get("/scenes/{scene_id}/export.json")
+    def export_json(scene_id: str) -> dict:
+        try:
+            return app.state.store.scene(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+
+    @app.get("/scenes/{scene_id}/export.md", response_class=PlainTextResponse)
+    def export_markdown(scene_id: str) -> str:
+        try:
+            scene = app.state.store.scene(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+        return f"# Scene {scene_id}\n\n```json\n{json.dumps(scene, indent=2)}\n```\n"
+
+    return app
+
+
+app = create_app()

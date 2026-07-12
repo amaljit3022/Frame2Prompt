@@ -1,0 +1,41 @@
+# Frame2Prompt
+
+Local-first reference-video analysis for turning authorised footage into editable, versioned generation prompts.
+
+## Status
+
+| Capability | Status |
+| --- | --- |
+| Research and architecture baseline | Implemented |
+| Core API, media pipeline, SceneSpec and prompt compiler | Implemented in MVP slice |
+| Browser timeline/editor | Partially implemented MVP interface |
+| Cloud VLMs, Langfuse, Promptfoo, Qdrant, DSPy | Optional/planned; disabled by default |
+| Commercial generation APIs and collaboration | Planned; out of scope |
+
+See [architecture overview](docs/architecture/overview.md), [roadmap](docs/roadmap.md), and [third-party register](THIRD_PARTY_COMPONENTS.md).
+
+## Safety and scope
+
+Only upload media you own or are authorised to analyse. Frame2Prompt does not download from platforms, scrape media, or transmit media to cloud providers unless an explicit provider is configured and a caller confirms the transfer.
+
+## Quick start
+
+Prerequisites: Python 3.12–3.14, Node 22+, and FFmpeg/FFprobe on `PATH`.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+uvicorn frame2prompt.main:app --reload
+```
+
+The API is served at `http://127.0.0.1:8000`; use `GET /docs` for its interactive contract.
+
+## Verification
+
+```powershell
+pytest
+ruff check .
+```
+
+Actual command outcomes are recorded in the delivery report for each implementation increment.

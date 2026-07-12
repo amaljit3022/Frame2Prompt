@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: frame2prompt
+      POSTGRES_USER: frame2prompt
+      POSTGRES_PASSWORD: frame2prompt
+    ports: ["5432:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7-alpine
+    profiles: ["worker"]
+    ports: ["6379:6379"]
+  qdrant:
+    image: qdrant/qdrant:v1.18.1
+    profiles: ["semantic-search"]
+    ports: ["6333:6333"]
+volumes:
+  postgres-data:

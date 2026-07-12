@@ -1,0 +1,25 @@
+from fastapi.testclient import TestClient
+
+from frame2prompt.main import create_app
+from frame2prompt.settings import Settings
+
+
+def test_project_and_corrupt_upload_are_handled(tmp_path) -> None:
+    with TestClient(create_app(Settings(storage_root=tmp_path))) as client:
+        project = client.post("/projects", json={"name": "Test"}).json()
+        response = client.post(
+            f"/projects/{project['id']}/media",
+            files={"file": ("bad.mp4", b"not a video", "video/mp4")},
+        )
+    assert response.status_code == 400
+    assert "FFprobe" in response.json()["detail"]
+
+
+def test_cloud_requires_explicit_confirmation(tmp_path) -> None:
+    settings = Settings(storage_root=tmp_path, enable_cloud_vlm=True)
+    with TestClient(create_app(settings)) as client:
+        response = client.post(
+            "/projects/x/media", files={"file": ("video.mp4", b"x", "video/mp4")}
+        )
+    assert response.status_code == 400
+    assert "confirmation" in response.json()["detail"]

@@ -1,0 +1,30 @@
+generic-cinematic-video:
+  id: generic-cinematic-video
+  version: 1.0.0
+  vendor_neutral: true
+  field_order: [scene_summary, subjects, environment, composition, shot_size, camera_angle, camera_movement, estimated_lens_class, depth_of_field, lighting, palette, texture, grading, subject_motion, environmental_motion]
+generic-image-to-video:
+  id: generic-image-to-video
+  version: 1.0.0
+  vendor_neutral: true
+  field_order: [scene_summary, subjects, composition, camera_movement, subject_motion, environmental_motion, lighting, palette]
+generic-text-to-image:
+  id: generic-text-to-image
+  version: 1.0.0
+  vendor_neutral: true
+  field_order: [scene_summary, subjects, environment, props, composition, shot_size, camera_angle, estimated_lens_class, depth_of_field, lighting, palette, texture, grading]
+veo-placeholder:
+  id: veo-placeholder
+  version: 0.0.0
+  vendor_neutral: true
+  field_order: [scene_summary]
+kling-placeholder:
+  id: kling-placeholder
+  version: 0.0.0
+  vendor_neutral: true
+  field_order: [scene_summary]
+runway-placeholder:
+  id: runway-placeholder
+  version: 0.0.0
+  vendor_neutral: true
+  field_order: [scene_summary]
