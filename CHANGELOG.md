@@ -16,6 +16,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Declare the API's Uvicorn runtime dependency so the Docker API image starts independently of local global packages.
 - Make Alembic migration discovery work from the packaged Docker API image.
 - Replace the ambiguous hidden upload control with an explicit project-gated file-picker button and failure feedback.
+- Add a Playwright profile that verifies the upload workflow against the running Docker containers.
 
 ## [0.1.0] - 2026-07-12
 
