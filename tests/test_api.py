@@ -23,3 +23,13 @@ def test_cloud_requires_explicit_confirmation(tmp_path) -> None:
         )
     assert response.status_code == 400
     assert "confirmation" in response.json()["detail"]
+
+
+def test_project_is_persisted_in_sqlite(tmp_path) -> None:
+    settings = Settings(storage_root=tmp_path)
+    with TestClient(create_app(settings)) as client:
+        project = client.post("/projects", json={"name": "Durable"}).json()
+    with TestClient(create_app(settings)) as client:
+        duplicate = client.post("/projects", json={"name": "Second"}).json()
+    assert project["id"] != duplicate["id"]
+    assert (tmp_path / "frame2prompt.db").exists()

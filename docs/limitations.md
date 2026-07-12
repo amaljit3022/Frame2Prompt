@@ -15,7 +15,7 @@ This document is the authoritative list of known functional and engineering limi
 
 ## Not implemented
 
-- SQLAlchemy, Alembic, PostgreSQL production persistence, and SQLite relational fallback. The `LocalStore` JSON file is single-process development storage and has no locking, migration, transactions, or audit trail.
+- Alembic migration scripts and PostgreSQL integration tests. Core projects, media, processing jobs, scenes, and prompt versions now use transactional SQLAlchemy persistence with SQLite development fallback; production migration management and the remaining planned entities are still absent.
 - Redis/Dramatiq/Celery worker execution, job restart UI, progress streaming, retries, or durable per-stage error records.
 - Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or automatic SceneSpec analysis. The UI only supports manual summary editing.
 - Optical flow, lens/motion inference, feature matching, palette/contrast/blur measurements, audio analysis, or frame-range evidence generation.
@@ -26,7 +26,7 @@ This document is the authoritative list of known functional and engineering limi
 
 | Risk | Impact | Mitigation before production |
 | --- | --- | --- |
-| JSON store concurrent writes | State loss/corruption | Implement SQLAlchemy + Alembic and transactional PostgreSQL. |
+| Schema bootstrap uses `create_all` | Production upgrades can drift or skip controlled transformations | Add and test Alembic migrations before a production deployment. |
 | Sync HTTP pipeline | Upload request may time out | Move pipeline to an idempotent worker with persisted states. |
 | PySceneDetect broad exception fallback | Undetected detector defects look like a single scene | Record detector failure explicitly and expose it to the user. |
 | FFmpeg binary provenance | Licence/security ambiguity | Pin/distribute an audited LGPL-compatible binary. |

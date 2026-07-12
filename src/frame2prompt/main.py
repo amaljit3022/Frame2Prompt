@@ -9,8 +9,10 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from frame2prompt.compiler import compile_prompt
+from frame2prompt.database import create_database_engine, create_session_factory
 from frame2prompt.domain import CompileRequest, SceneSpec
 from frame2prompt.logging import configure_logging, event
+from frame2prompt.models import Base
 from frame2prompt.pipeline import (
     PipelineError,
     detect_scenes,
@@ -19,7 +21,7 @@ from frame2prompt.pipeline import (
     write_upload,
 )
 from frame2prompt.settings import Settings
-from frame2prompt.store import LocalStore
+from frame2prompt.store import SqlStore
 
 logger = logging.getLogger(__name__)
 
@@ -35,13 +37,16 @@ class SceneSpecInput(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
     configure_logging(config.log_level)
+    engine = create_database_engine(config.resolved_database_url)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         config.storage_root.mkdir(parents=True, exist_ok=True)
-        app.state.store = LocalStore(config.storage_root)
+        Base.metadata.create_all(engine)
+        app.state.store = SqlStore(create_session_factory(engine))
         event(logger, "application_started", local_only=config.local_only)
         yield
+        engine.dispose()
         event(logger, "application_stopped")
 
     app = FastAPI(title="Frame2Prompt", version="0.1.0", lifespan=lifespan)

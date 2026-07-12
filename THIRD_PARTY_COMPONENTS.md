@@ -6,6 +6,8 @@ See `docs/research/capability-matrix.md` for the full assessment. Pin exact lock
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | FFmpeg | system binary, minimum 6 | LGPL-2.1+ default | CLI | Probe/proxy/frame extraction | Yes | validate `ffmpeg -version`; audit build flags | GPL/nonfree build |
 | PySceneDetect | 0.7 | BSD-3-Clause | Python package | Shot detection | Yes | upgrade in isolated PR with fixture comparison | detector drift |
+| SQLAlchemy | 2.x | MIT | Python package | Transactional relational persistence | Yes | test SQLite/PostgreSQL compatibility | schema mapping drift |
+| Alembic | 1.x | MIT | Python package | Planned controlled schema migrations | No, pending migration setup | add/rehearse migrations before production | no migration scripts yet |
 | OpenCV | 4.x | Apache-2.0 | Python package | Measurements | No | benchmark + test platform wheels | native deps |
 | PostgreSQL | 16+ | PostgreSQL | container/service | Production data | Production | migration rehearsal | ops |
 | Qdrant | 1.18.1 | Apache-2.0 | service | Semantic retrieval | No | client/server compatibility test | extra service |

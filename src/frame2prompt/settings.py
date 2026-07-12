@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="FRAME2PROMPT_")
 
     storage_root: Path = Field(default=Path("data"))
+    database_url: str | None = None
     max_upload_bytes: int = Field(default=100 * 1024 * 1024, gt=0)
     local_only: bool = True
     enable_cloud_vlm: bool = False
@@ -26,3 +27,9 @@ class Settings(BaseSettings):
     @property
     def derived_root(self) -> Path:
         return self.storage_root.resolve() / "derived"
+
+    @property
+    def resolved_database_url(self) -> str:
+        if self.database_url:
+            return self.database_url
+        return f"sqlite:///{self.storage_root.resolve() / 'frame2prompt.db'}"

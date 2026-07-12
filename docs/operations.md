@@ -4,7 +4,7 @@
 
 1. Read `AGENTS.md`, `README.md`, `docs/limitations.md`, `docs/architecture/overview.md`, and `THIRD_PARTY_COMPONENTS.md`.
 2. Confirm `PROJECT_ROOT` resolves to the repository root and make no writes outside it.
-3. Copy `.env.example` to `.env`; do not commit it. Keep `FRAME2PROMPT_LOCAL_ONLY=true` and cloud VLM disabled unless a deliberate integration increment changes both code and documentation.
+3. Copy `.env.example` to `.env`; do not commit it. Set `FRAME2PROMPT_DATABASE_URL` to a local SQLite URL for development or a PostgreSQL URL for a deliberate production setup. Keep `FRAME2PROMPT_LOCAL_ONLY=true` and cloud VLM disabled unless a deliberate integration increment changes both code and documentation.
 4. Install Python dependencies, run `pytest -q` and `ruff check .`; install web dependencies and run `npm run lint`, `npm run build` in `web`.
 5. Start the API with `uvicorn frame2prompt.main:app --reload`. The web app needs `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
 
