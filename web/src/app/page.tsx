@@ -8,6 +8,7 @@ type Observation = {
   source?: string;
   status?: string;
   evidence?: unknown[];
+  history?: Observation[];
 };
 
 type Scene = {
@@ -18,15 +19,53 @@ type Scene = {
   scene_spec: Record<string, Observation>;
 };
 
+type FieldConfig = { key: string; label: string; list?: boolean; multiline?: boolean };
+
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const editorFields: FieldConfig[] = [
+  { key: "scene_summary", label: "Scene summary", multiline: true },
+  { key: "subjects", label: "Subjects" },
+  { key: "environment", label: "Environment" },
+  { key: "props", label: "Props" },
+  { key: "composition", label: "Composition" },
+  { key: "shot_size", label: "Shot size" },
+  { key: "camera_angle", label: "Camera angle" },
+  { key: "camera_movement", label: "Camera movement" },
+  { key: "estimated_lens_class", label: "Estimated lens class" },
+  { key: "depth_of_field", label: "Depth of field" },
+  { key: "lighting", label: "Lighting" },
+  { key: "palette", label: "Palette" },
+  { key: "texture", label: "Texture" },
+  { key: "grading", label: "Grading" },
+  { key: "subject_motion", label: "Subject motion" },
+  { key: "environmental_motion", label: "Environmental motion" },
+  { key: "temporal_sequence", label: "Temporal sequence", multiline: true },
+  { key: "audio_observations", label: "Audio observations", multiline: true },
+  { key: "must_preserve", label: "Must preserve", list: true },
+  { key: "must_avoid", label: "Must avoid", list: true },
+  { key: "uncertain_observations", label: "Uncertain observations", multiline: true },
+];
+
+function asText(value: unknown): string {
+  return Array.isArray(value) ? value.join(", ") : value == null ? "" : String(value);
+}
+
+function draftFor(scene: Scene): Record<string, string> {
+  return Object.fromEntries(editorFields.map(({ key }) => [key, asText(scene.scene_spec[key]?.value)]));
+}
 
 export default function Home() {
   const [projectName, setProjectName] = useState("");
   const [projectId, setProjectId] = useState("");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [selected, setSelected] = useState<Scene | null>(null);
-  const [summary, setSummary] = useState("");
+  const [draft, setDraft] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("Create a project, then add an authorised local video.");
+
+  function selectScene(scene: Scene) {
+    setSelected(scene);
+    setDraft(draftFor(scene));
+  }
 
   async function createProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,25 +99,37 @@ export default function Home() {
       return;
     }
     setScenes(data.scenes);
-    setSelected(data.scenes[0] ?? null);
+    if (data.scenes[0]) selectScene(data.scenes[0]);
     setStatus(`${data.scenes.length} scene(s) detected. Select one to edit its canonical SceneSpec.`);
   }
 
   async function saveAndCompile() {
     if (!selected) return;
     const sceneSpec = structuredClone(selected.scene_spec);
-    sceneSpec.scene_summary = {
-      value: summary,
-      confidence: 1,
-      source: "user",
-      status: "user-specified",
-      evidence: [],
-    };
-    await fetch(`${apiBase}/scenes/${selected.id}/scene-spec`, {
+    for (const field of editorFields) {
+      const current = sceneSpec[field.key] ?? { value: null, history: [] };
+      const value = field.list
+        ? (draft[field.key] ?? "").split(",").map((item) => item.trim()).filter(Boolean)
+        : draft[field.key] ?? "";
+      if (asText(current.value) === asText(value)) continue;
+      sceneSpec[field.key] = {
+        value,
+        confidence: 1,
+        source: "user",
+        status: "user-specified",
+        evidence: [],
+        history: current.value == null ? current.history ?? [] : [...(current.history ?? []), current],
+      };
+    }
+    const saved = await fetch(`${apiBase}/scenes/${selected.id}/scene-spec`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ scene_spec: sceneSpec }),
     });
+    if (!saved.ok) {
+      setStatus("Could not save the SceneSpec.");
+      return;
+    }
     const response = await fetch(`${apiBase}/scenes/${selected.id}/prompts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -113,14 +164,16 @@ export default function Home() {
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
           <h2 className="font-semibold">Scene timeline</h2>
           <div className="mt-5 flex min-h-28 items-center gap-2 rounded-lg bg-zinc-950 p-3">
-            {scenes.length === 0 ? <p className="text-sm text-zinc-500">Your detected scenes will appear here.</p> : scenes.map((scene) => <button key={scene.id} onClick={() => { setSelected(scene); setSummary(String(scene.scene_spec.scene_summary?.value ?? "")); }} className={`min-w-20 flex-1 rounded p-3 text-left text-sm ${selected?.id === scene.id ? "bg-cyan-400 text-zinc-950" : "bg-zinc-800 text-zinc-300"}`}><span className="block font-mono">{scene.start_seconds.toFixed(1)}–{scene.end_seconds.toFixed(1)}s</span><span className="mt-1 block opacity-75">Keyframe extracted</span></button>)}
+            {scenes.length === 0 ? <p className="text-sm text-zinc-500">Your detected scenes will appear here.</p> : scenes.map((scene) => <button key={scene.id} onClick={() => selectScene(scene)} className={`min-w-20 flex-1 rounded p-3 text-left text-sm ${selected?.id === scene.id ? "bg-cyan-400 text-zinc-950" : "bg-zinc-800 text-zinc-300"}`}><span className="block font-mono">{scene.start_seconds.toFixed(1)}–{scene.end_seconds.toFixed(1)}s</span><span className="mt-1 block opacity-75">Keyframe extracted</span></button>)}
           </div>
         </div>
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
           <h2 className="font-semibold">SceneSpec editor</h2>
-          <label className="mt-4 block text-sm text-zinc-400">Scene summary (user-specified values preserve prior inference history)</label>
-          <textarea value={summary} onChange={(event) => setSummary(event.target.value)} disabled={!selected} className="mt-2 h-28 w-full rounded-md border border-zinc-700 bg-zinc-950 p-3" placeholder="Describe the selected scene…" />
-          <button disabled={!selected} onClick={saveAndCompile} className="mt-3 rounded-md bg-cyan-400 px-4 py-2 font-medium text-zinc-950 disabled:opacity-40">Save & compile generic cinematic prompt</button>
+          <p className="mt-2 text-sm text-zinc-400">Editing a measured field keeps its original observation in revision history.</p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {editorFields.map((field) => <label key={field.key} className={`block text-sm text-zinc-400 ${field.multiline ? "md:col-span-2" : ""}`}><span>{field.label}{field.list ? " (comma-separated)" : ""}</span>{field.multiline ? <textarea aria-label={field.label} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} disabled={!selected} className="mt-1 h-20 w-full rounded-md border border-zinc-700 bg-zinc-950 p-2 text-zinc-100" /> : <input aria-label={field.label} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} disabled={!selected} className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 p-2 text-zinc-100" />}</label>)}
+          </div>
+          <button disabled={!selected} onClick={saveAndCompile} className="mt-4 rounded-md bg-cyan-400 px-4 py-2 font-medium text-zinc-950 disabled:opacity-40">Save & compile generic cinematic prompt</button>
         </div>
       </section>
     </main>

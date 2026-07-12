@@ -9,6 +9,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Add Playwright Chromium coverage for the browser project-creation and upload-readiness flow.
 - Verify synthetic-video upload through scene/keyframe timeline rendering in Playwright.
 - Populate initial SceneSpec palette, lighting, and texture from local OpenCV keyframe measurements.
+- Expose all prompt-driving SceneSpec fields for browser editing while preserving replaced observations in field history.
 
 ## [0.1.0] - 2026-07-12
 

@@ -15,12 +15,13 @@ This document is the authoritative list of known functional and engineering limi
 | Browser video upload and scene timeline | Playwright Chromium test | API connectivity errors are shown to the user; VLM analysis remains unavailable. |
 | Project/hash-organized local media and repeat-upload reuse | Pipeline/API tests | Dedupe is scoped to a project and synchronous. |
 | Local keyframe palette, lighting, and texture measurements | Pipeline/domain tests | Measurements are broad pixel statistics, not semantic scene understanding. |
+| Browser editing of prompt-driving SceneSpec fields | Playwright Chromium test | Input values are editable; full revision-history browsing UI is not yet implemented. |
 
 ## Not implemented
 
 - The remaining planned persistence entities. Core projects, media, processing jobs, scenes, and prompt versions use transactional SQLAlchemy persistence and an Alembic baseline migration; SQLite and PostgreSQL 16 upgrades are tested.
 - Redis/Dramatiq/Celery worker execution, job restart UI, progress streaming, retries, or durable per-stage error records. Repeated same-project uploads are deduplicated, but first-time processing remains synchronous.
-- Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or semantic automatic SceneSpec analysis. The UI supports manual summary editing plus local pixel-statistic observations.
+- Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or semantic automatic SceneSpec analysis. The UI supports manual editing of prompt-driving fields plus local pixel-statistic observations.
 - Optical flow, lens/motion inference, feature matching, palette/contrast/blur measurements, audio analysis, or frame-range evidence generation.
 - Langfuse, Promptfoo, Qdrant, DSPy, commercial generation providers, generation comparison, multi-user access, auth, or deletion confirmation/audit events.
 - Frontend component tests, full browser upload/timeline coverage, Docker Compose execution, or GitHub Actions execution.

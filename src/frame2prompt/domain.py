@@ -48,6 +48,7 @@ class Observation(BaseModel):
     source: str = "system"
     status: ObservationStatus = ObservationStatus.UNKNOWN
     evidence: list[Evidence] = Field(default_factory=list)
+    history: list[Observation] = Field(default_factory=list)
 
 
 Obs = Annotated[Observation, Field(default_factory=Observation)]

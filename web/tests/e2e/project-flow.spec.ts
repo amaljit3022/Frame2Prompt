@@ -18,4 +18,6 @@ test("creates a project and enables local video upload", async ({ page }) => {
     timeout: 30_000,
   });
   await expect(page.getByText("Keyframe extracted").first()).toBeVisible();
+  await expect(page.getByLabel("Palette")).not.toHaveValue("");
+  await expect(page.getByLabel("Lighting")).not.toHaveValue("");
 });
