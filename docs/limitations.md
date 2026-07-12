@@ -16,6 +16,7 @@ This document is the authoritative list of known functional and engineering limi
 | Project/hash-organized local media and repeat-upload reuse | Pipeline/API tests | Dedupe is scoped to a project and synchronous. |
 | Local keyframe palette, lighting, and texture measurements | Pipeline/domain tests | Measurements are broad pixel statistics, not semantic scene understanding. |
 | Browser editing of prompt-driving SceneSpec fields | Playwright Chromium test | Input values are editable; full revision-history browsing UI is not yet implemented. |
+| Browser compiled prompt asset display | Playwright Chromium test | The UI renders the latest stored version; version comparison and export controls remain pending. |
 
 ## Not implemented
 

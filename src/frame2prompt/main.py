@@ -174,6 +174,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         event(logger, "prompt_compiled", scene_id=scene_id, version=prompt["version"])
         return prompt
 
+    @app.get("/scenes/{scene_id}/prompts")
+    def list_prompts(scene_id: str) -> list[dict]:
+        try:
+            return app.state.store.prompt_versions(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+
     @app.get("/scenes/{scene_id}/export.json")
     def export_json(scene_id: str) -> dict:
         try:

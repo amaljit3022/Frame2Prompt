@@ -109,6 +109,25 @@ class SqlStore:
             session.add(prompt)
         return {**payload, "id": prompt.id, "scene_id": scene_id, "version": version}
 
+    def prompt_versions(self, scene_id: str) -> list[dict[str, Any]]:
+        with self.sessions() as session:
+            if not session.get(Scene, scene_id):
+                raise KeyError(scene_id)
+            prompts = session.scalars(
+                select(PromptVersion)
+                .where(PromptVersion.scene_id == scene_id)
+                .order_by(PromptVersion.version.desc())
+            ).all()
+            return [
+                {
+                    **prompt.payload_json,
+                    "id": prompt.id,
+                    "scene_id": scene_id,
+                    "version": prompt.version,
+                }
+                for prompt in prompts
+            ]
+
     @staticmethod
     def _media_record(media: MediaAsset) -> dict[str, Any]:
         return {
