@@ -58,6 +58,7 @@ class Scene(Base):
     start_seconds: Mapped[float] = mapped_column(Float, nullable=False)
     end_seconds: Mapped[float] = mapped_column(Float, nullable=False)
     keyframe_path: Mapped[str] = mapped_column(Text, nullable=False)
+    reference_image_path: Mapped[str | None] = mapped_column(Text)
     scene_spec_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     stage: Mapped[str] = mapped_column(String(80), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

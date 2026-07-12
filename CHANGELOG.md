@@ -17,6 +17,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Make Alembic migration discovery work from the packaged Docker API image.
 - Replace the ambiguous hidden upload control with an explicit project-gated file-picker button and failure feedback.
 - Add a Playwright profile that verifies the upload workflow against the running Docker containers.
+- Allow a user-owned local reference photo to guide first-frame instructions without any automatic provider upload.
 
 ## [0.1.0] - 2026-07-12
 

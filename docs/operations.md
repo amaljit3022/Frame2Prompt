@@ -13,6 +13,8 @@
 
 Run `docker compose up --build` from `PROJECT_ROOT` to start the API, web app, and PostgreSQL. The only published loopback ports are `47180` for the API and `47181` for the web UI; support services stay on the internal Docker network. The API has a named `app-media` volume and PostgreSQL has `postgres-data`, so `docker compose down` preserves local work. Use `docker compose logs -f api` for JSON application logs. Do not use `docker compose down -v` unless you intend to erase the local database and derived media.
 
+Reference photos are optional user-owned JPG, PNG, or WebP files. The browser stores them locally after validation and adds first-frame guidance to the prompt; it does not upload them to any AI provider. `FRAME2PROMPT_MAX_REFERENCE_IMAGE_BYTES` defaults to 20 MiB.
+
 After Compose is healthy, run `npm run test:docker` from `web` to execute the Chromium upload-to-timeline flow against the running containers at `127.0.0.1:47181`. It creates synthetic test data in the Docker volumes; use `docker compose down -v` only if you want to remove that test data as well.
 
 ## Logging contract

@@ -38,3 +38,5 @@ def test_prompt_versions_are_returned_newest_first(tmp_path) -> None:
     exported = store.scene_export(scene["id"])
     assert exported["scene"]["id"] == scene["id"]
     assert len(exported["prompt_versions"]) == 2
+    attached = store.set_reference_image(scene["id"], "references/scene/reference.png")
+    assert attached["reference_image_path"] == "references/scene/reference.png"

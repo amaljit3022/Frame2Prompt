@@ -8,6 +8,7 @@ from frame2prompt.pipeline import (
     detect_scenes,
     ffprobe,
     measure_keyframe,
+    write_reference_image,
     write_upload,
 )
 from frame2prompt.settings import Settings
@@ -82,3 +83,13 @@ def test_uploads_use_project_hash_paths_and_deduplicate_files(tmp_path: Path) ->
     assert original == duplicate
     assert original.parent == settings.media_root / project_id / content_hash
     assert original.read_bytes() == b"same-video-content"
+
+
+def test_reference_image_is_validated_and_stored_locally(tmp_path: Path) -> None:
+    fixture = Path(__file__).parent / "fixtures" / "reference-blue.png"
+    settings = Settings(storage_root=tmp_path / "storage")
+    with fixture.open("rb") as image:
+        path, content_hash = write_reference_image(image, fixture.name, "b" * 32, settings)
+    assert path.exists()
+    assert path.parent == settings.reference_root / ("b" * 32) / content_hash
+    assert path.suffix == ".png"

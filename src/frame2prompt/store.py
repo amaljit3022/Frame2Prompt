@@ -72,6 +72,7 @@ class SqlStore:
                         start_seconds=record["start_seconds"],
                         end_seconds=record["end_seconds"],
                         keyframe_path=record["keyframe_path"],
+                        reference_image_path=None,
                         scene_spec_json=record["scene_spec"],
                         stage=record["stage"],
                     )
@@ -92,6 +93,15 @@ class SqlStore:
                 raise KeyError(scene_id)
             scene.scene_spec_json = values["scene_spec"]
             scene.stage = values["stage"]
+            session.flush()
+            return self._scene_record(scene)
+
+    def set_reference_image(self, scene_id: str, reference_image_path: str) -> dict[str, Any]:
+        with self.sessions.begin() as session:
+            scene = session.get(Scene, scene_id)
+            if not scene:
+                raise KeyError(scene_id)
+            scene.reference_image_path = reference_image_path
             session.flush()
             return self._scene_record(scene)
 
@@ -151,6 +161,7 @@ class SqlStore:
             "start_seconds": scene.start_seconds,
             "end_seconds": scene.end_seconds,
             "keyframe_path": scene.keyframe_path,
+            "reference_image_path": scene.reference_image_path,
             "scene_spec": scene.scene_spec_json,
             "stage": scene.stage,
         }

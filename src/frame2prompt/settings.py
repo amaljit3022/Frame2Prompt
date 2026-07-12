@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     storage_root: Path = Field(default=Path("data"))
     database_url: str | None = None
     max_upload_bytes: int = Field(default=100 * 1024 * 1024, gt=0)
+    max_reference_image_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
     local_only: bool = True
     enable_cloud_vlm: bool = False
     enable_redis: bool = False
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     @property
     def derived_root(self) -> Path:
         return self.storage_root.resolve() / "derived"
+
+    @property
+    def reference_root(self) -> Path:
+        return self.storage_root.resolve() / "references"
 
     @property
     def resolved_database_url(self) -> str:

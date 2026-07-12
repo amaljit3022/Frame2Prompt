@@ -20,12 +20,13 @@ This document is the authoritative list of known functional and engineering limi
 | Scene-plus-prompt JSON and Markdown export | Store/API/browser-link tests | Browser provides download links; custom export templates remain pending. |
 | Docker Compose local stack | API/web health probes and container-targeted Playwright flow | It retains synthetic browser-test data in named volumes. |
 | Explicit browser upload control | Playwright enabled/disabled control assertions | Native file-picker UI itself is provided by the browser/OS. |
+| Optional local reference photo attachment | API/pipeline/browser tests | The photo is not semantically analysed or sent to providers; users attach it manually in generation tools. |
 
 ## Not implemented
 
 - The remaining planned persistence entities. Core projects, media, processing jobs, scenes, and prompt versions use transactional SQLAlchemy persistence and an Alembic baseline migration; SQLite and PostgreSQL 16 upgrades are tested.
 - Redis/Dramatiq/Celery worker execution, job restart UI, progress streaming, retries, or durable per-stage error records. Repeated same-project uploads are deduplicated, but first-time processing remains synchronous.
-- Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or semantic automatic SceneSpec analysis. The UI supports manual editing of prompt-driving fields plus local pixel-statistic observations.
+- Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or semantic automatic SceneSpec analysis. The UI supports manual editing of prompt-driving fields, local pixel-statistic observations, and optional local reference-photo guidance.
 - Optical flow, lens/motion inference, feature matching, palette/contrast/blur measurements, audio analysis, or frame-range evidence generation.
 - Langfuse, Promptfoo, Qdrant, DSPy, commercial generation providers, generation comparison, multi-user access, auth, or deletion confirmation/audit events.
 - Frontend component tests, full browser upload/timeline coverage, Docker Compose execution, or GitHub Actions execution.

@@ -15,9 +15,10 @@ def test_alembic_upgrade_creates_core_schema(tmp_path) -> None:
     assert {"projects", "media_assets", "processing_jobs", "scenes", "prompt_versions"} <= set(
         inspector.get_table_names()
     )
+    assert "reference_image_path" in {column["name"] for column in inspector.get_columns("scenes")}
     with engine.connect() as connection:
         version = connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
-        assert version == "20260712_01"
+        assert version == "20260713_01"
     engine.dispose()
 
 
@@ -44,5 +45,5 @@ def test_alembic_upgrade_creates_core_schema_in_postgresql() -> None:
     )
     with engine.connect() as connection:
         version = connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
-        assert version == "20260712_01"
+        assert version == "20260713_01"
     engine.dispose()

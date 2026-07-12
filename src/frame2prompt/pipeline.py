@@ -14,6 +14,7 @@ import numpy as np
 from frame2prompt.settings import Settings
 
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
+ALLOWED_REFERENCE_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 class PipelineError(RuntimeError):
@@ -46,6 +47,12 @@ def safe_project_id(project_id: str) -> str:
     if len(project_id) != 32 or not project_id.isalnum():
         raise PipelineError("Invalid project identifier")
     return project_id
+
+
+def safe_scene_id(scene_id: str) -> str:
+    if len(scene_id) != 32 or not scene_id.isalnum():
+        raise PipelineError("Invalid scene identifier")
+    return scene_id
 
 
 def require_binary(binary: str) -> None:
@@ -97,6 +104,40 @@ def write_upload(source, filename: str, project_id: str, settings: Settings) -> 
             output.write(chunk)
     content_hash = hasher.hexdigest()
     destination = settings.media_root / project_id / content_hash / f"original{suffix}"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        temporary.unlink(missing_ok=True)
+    else:
+        temporary.replace(destination)
+    return destination, content_hash
+
+
+def write_reference_image(
+    source, filename: str, scene_id: str, settings: Settings
+) -> tuple[Path, str]:
+    suffix = Path(filename).suffix.lower()
+    if suffix not in ALLOWED_REFERENCE_IMAGE_EXTENSIONS:
+        raise PipelineError("Unsupported reference image type")
+    scene_id = safe_scene_id(scene_id)
+    incoming_dir = settings.reference_root / ".incoming"
+    incoming_dir.mkdir(parents=True, exist_ok=True)
+    temporary = incoming_dir / f"{uuid.uuid4().hex}{suffix}"
+    hasher = hashlib.sha256()
+    total = 0
+    with temporary.open("xb") as output:
+        while chunk := source.read(1024 * 1024):
+            total += len(chunk)
+            if total > settings.max_reference_image_bytes:
+                output.close()
+                temporary.unlink(missing_ok=True)
+                raise PipelineError("Reference image exceeds configured size limit")
+            hasher.update(chunk)
+            output.write(chunk)
+    if cv2.imread(str(temporary), cv2.IMREAD_COLOR) is None:
+        temporary.unlink(missing_ok=True)
+        raise PipelineError("Reference image could not be decoded")
+    content_hash = hasher.hexdigest()
+    destination = settings.reference_root / scene_id / content_hash / f"reference{suffix}"
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         temporary.unlink(missing_ok=True)

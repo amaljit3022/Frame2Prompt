@@ -22,11 +22,16 @@ test("creates a project and enables local video upload", async ({ page }) => {
   await expect(page.getByText("Keyframe extracted").first()).toBeVisible();
   await expect(page.getByLabel("Palette")).not.toHaveValue("");
   await expect(page.getByLabel("Lighting")).not.toHaveValue("");
+  await page.getByLabel("Attach reference photo").setInputFiles(
+    path.resolve(__dirname, "../../../tests/fixtures/reference-blue.png"),
+  );
+  await expect(page.getByRole("status")).toContainText("Reference photo attached locally");
   await page.getByLabel("Scene summary").fill("A minimal two-colour cinematic scene");
   await page.getByRole("button", { name: "Save & compile generic cinematic prompt" }).click();
   await expect(page.getByRole("status")).toContainText("Prompt v1 compiled locally.");
   await expect(page.getByRole("heading", { name: "Compiled prompt asset" })).toBeVisible();
   await expect(page.getByLabel("Primary prompt")).toHaveValue(/two-colour cinematic scene/);
+  await expect(page.getByText(/First frame: A user-owned reference photo is attached locally/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Download JSON" })).toHaveAttribute(
     "href",
     /export\.json$/,

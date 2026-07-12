@@ -19,6 +19,7 @@ from frame2prompt.pipeline import (
     ffprobe,
     generate_proxy,
     measure_keyframe,
+    write_reference_image,
     write_upload,
 )
 from frame2prompt.settings import Settings
@@ -163,6 +164,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
 
+    @app.post("/scenes/{scene_id}/reference-image")
+    def attach_reference_image(scene_id: str, file: UploadFile = File(...)) -> dict:
+        if not file.filename:
+            raise HTTPException(400, "A filename is required")
+        try:
+            path, content_hash = write_reference_image(file.file, file.filename, scene_id, config)
+            scene = app.state.store.set_reference_image(scene_id, str(path))
+            event(logger, "reference_image_attached", scene_id=scene_id, content_hash=content_hash)
+            return scene
+        except PipelineError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+
     @app.post("/scenes/{scene_id}/prompts")
     def create_prompt(scene_id: str, request: CompileRequest) -> dict:
         try:
@@ -170,6 +185,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
         compiled = compile_prompt(SceneSpec.model_validate(scene["scene_spec"]), request)
+        if scene["reference_image_path"]:
+            compiled = compiled.model_copy(
+                update={
+                    "first_frame_guidance": (
+                        "A user-owned reference photo is attached locally. Add it manually as the "
+                        "first-frame/image input in the generation tool; Frame2Prompt has not "
+                        "sent it to any provider."
+                    ),
+                    "unsupported_feature_warnings": [
+                        *compiled.unsupported_feature_warnings,
+                        (
+                            "Reference photo remains local and must be attached manually to a "
+                            "generator."
+                        ),
+                    ],
+                }
+            )
         prompt = app.state.store.put_prompt(scene_id, compiled.model_dump(mode="json"))
         event(logger, "prompt_compiled", scene_id=scene_id, version=prompt["version"])
         return prompt
