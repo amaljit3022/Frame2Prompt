@@ -184,17 +184,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/scenes/{scene_id}/export.json")
     def export_json(scene_id: str) -> dict:
         try:
-            return app.state.store.scene(scene_id)
+            export = app.state.store.scene_export(scene_id)
+            event(logger, "scene_exported", scene_id=scene_id, format="json")
+            return export
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
 
     @app.get("/scenes/{scene_id}/export.md", response_class=PlainTextResponse)
     def export_markdown(scene_id: str) -> str:
         try:
-            scene = app.state.store.scene(scene_id)
+            export = app.state.store.scene_export(scene_id)
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
-        return f"# Scene {scene_id}\n\n```json\n{json.dumps(scene, indent=2)}\n```\n"
+        event(logger, "scene_exported", scene_id=scene_id, format="markdown")
+        prompts = export["prompt_versions"]
+        prompt_markdown = (
+            "\n\n".join(
+                f"## Prompt v{prompt['version']}\n\n{prompt['primary_prompt']}"
+                for prompt in prompts
+            )
+            or "## Prompt versions\n\nNo prompt versions have been compiled."
+        )
+        return (
+            f"# Scene {scene_id}\n\n## SceneSpec\n\n```json\n"
+            f"{json.dumps(export['scene'], indent=2)}\n```\n\n{prompt_markdown}\n"
+        )
 
     return app
 

@@ -25,4 +25,12 @@ test("creates a project and enables local video upload", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Prompt v1 compiled locally.");
   await expect(page.getByRole("heading", { name: "Compiled prompt asset" })).toBeVisible();
   await expect(page.getByLabel("Primary prompt")).toHaveValue(/two-colour cinematic scene/);
+  await expect(page.getByRole("link", { name: "Download JSON" })).toHaveAttribute(
+    "href",
+    /export\.json$/,
+  );
+  await expect(page.getByRole("link", { name: "Download Markdown" })).toHaveAttribute(
+    "href",
+    /export\.md$/,
+  );
 });

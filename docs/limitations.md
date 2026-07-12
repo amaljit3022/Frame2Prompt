@@ -17,6 +17,7 @@ This document is the authoritative list of known functional and engineering limi
 | Local keyframe palette, lighting, and texture measurements | Pipeline/domain tests | Measurements are broad pixel statistics, not semantic scene understanding. |
 | Browser editing of prompt-driving SceneSpec fields | Playwright Chromium test | Input values are editable; full revision-history browsing UI is not yet implemented. |
 | Browser compiled prompt asset display | Playwright Chromium test | The UI renders the latest stored version; version comparison and export controls remain pending. |
+| Scene-plus-prompt JSON and Markdown export | Store/API/browser-link tests | Browser provides download links; custom export templates remain pending. |
 
 ## Not implemented
 

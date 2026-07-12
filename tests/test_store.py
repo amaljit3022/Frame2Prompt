@@ -35,3 +35,6 @@ def test_prompt_versions_are_returned_newest_first(tmp_path) -> None:
         "second",
         "first",
     ]
+    exported = store.scene_export(scene["id"])
+    assert exported["scene"]["id"] == scene["id"]
+    assert len(exported["prompt_versions"]) == 2

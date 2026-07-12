@@ -11,6 +11,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 - Populate initial SceneSpec palette, lighting, and texture from local OpenCV keyframe measurements.
 - Expose all prompt-driving SceneSpec fields for browser editing while preserving replaced observations in field history.
 - Render and reload versioned compiled prompt assets in the browser.
+- Export a SceneSpec and all saved prompt versions as JSON or Markdown from the browser.
 
 ## [0.1.0] - 2026-07-12
 

@@ -128,6 +128,9 @@ class SqlStore:
                 for prompt in prompts
             ]
 
+    def scene_export(self, scene_id: str) -> dict[str, Any]:
+        return {"scene": self.scene(scene_id), "prompt_versions": self.prompt_versions(scene_id)}
+
     @staticmethod
     def _media_record(media: MediaAsset) -> dict[str, Any]:
         return {
