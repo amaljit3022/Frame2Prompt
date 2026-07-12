@@ -3,6 +3,19 @@ on: [push, pull_request]
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: frame2prompt_test
+          POSTGRES_USER: frame2prompt
+          POSTGRES_PASSWORD: frame2prompt
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U frame2prompt -d frame2prompt_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      FRAME2PROMPT_TEST_POSTGRES_URL: postgresql+psycopg://frame2prompt:frame2prompt@localhost:5432/frame2prompt_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

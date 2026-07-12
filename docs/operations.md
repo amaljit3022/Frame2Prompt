@@ -18,7 +18,9 @@ Expected messages include `application_started`, `project_created`, `pipeline_st
 
 ## Database migrations
 
-The API runs Alembic `upgrade head` at startup. For an explicit operator migration, run `alembic upgrade head` after setting `FRAME2PROMPT_DATABASE_URL` in the environment; use the same URL that the API will use. Revision `20260712_01` creates the implemented core tables. Do not use `Base.metadata.create_all()` or modify an existing migration; create a new revision and add an SQLite migration test. PostgreSQL migrations still require an explicit integration test before production use.
+The API runs Alembic `upgrade head` at startup. For an explicit operator migration, run `alembic upgrade head` after setting `FRAME2PROMPT_DATABASE_URL` in the environment; use the same URL that the API will use. Revision `20260712_01` creates the implemented core tables. Do not use `Base.metadata.create_all()` or modify an existing migration; create a new revision and add SQLite and PostgreSQL migration tests.
+
+The PostgreSQL migration test uses `FRAME2PROMPT_TEST_POSTGRES_URL`; GitHub Actions supplies a PostgreSQL 16 service. To run it locally, start an isolated database and set this URL, for example: `postgresql+psycopg://frame2prompt:frame2prompt@127.0.0.1:55432/frame2prompt_test`. The baseline revision has been executed successfully against PostgreSQL 16 locally.
 
 ## Troubleshooting
 
