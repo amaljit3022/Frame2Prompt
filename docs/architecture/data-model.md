@@ -8,4 +8,4 @@ Explicit indexed columns include project/media IDs, content hash, processing sta
 
 ## Current implementation
 
-`projects`, `media_assets`, `processing_jobs`, `scenes`, and `prompt_versions` are implemented with SQLAlchemy 2 and work with SQLite or PostgreSQL connection URLs. The API presently calls `Base.metadata.create_all()` on startup for development convenience; this is not a migration system. The remaining entities listed above are the target schema, not yet tables.
+`projects`, `media_assets`, `processing_jobs`, `scenes`, and `prompt_versions` are implemented with SQLAlchemy 2 and work with SQLite or PostgreSQL connection URLs. The API upgrades the configured database to Alembic `head` during startup. Revision `20260712_01` is tested on SQLite; the remaining entities listed above are target schema, not yet tables.

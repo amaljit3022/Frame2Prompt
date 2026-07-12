@@ -16,6 +16,10 @@ Expected messages include `application_started`, `project_created`, `pipeline_st
 
 `FRAME2PROMPT_LOG_LEVEL` controls verbosity. Secret-looking context keys (`api_key`, `authorization`, `password`, `secret`, `token`) are redacted by the formatter; this is defense in depth, not permission to pass secrets into logs.
 
+## Database migrations
+
+The API runs Alembic `upgrade head` at startup. For an explicit operator migration, run `alembic upgrade head` after setting `FRAME2PROMPT_DATABASE_URL` in the environment; use the same URL that the API will use. Revision `20260712_01` creates the implemented core tables. Do not use `Base.metadata.create_all()` or modify an existing migration; create a new revision and add an SQLite migration test. PostgreSQL migrations still require an explicit integration test before production use.
+
 ## Troubleshooting
 
 | Symptom | First check | Safe next step |

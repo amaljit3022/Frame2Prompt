@@ -33,6 +33,8 @@ uvicorn frame2prompt.main:app --reload
 
 The API is served at `http://127.0.0.1:8000`; use `GET /docs` for its interactive contract.
 
+The API applies Alembic migrations to the configured database on startup. See the [operator guide](docs/operations.md#database-migrations) before changing database configuration.
+
 ## Verification
 
 ```powershell

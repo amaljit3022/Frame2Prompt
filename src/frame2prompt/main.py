@@ -9,10 +9,9 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from frame2prompt.compiler import compile_prompt
-from frame2prompt.database import create_database_engine, create_session_factory
+from frame2prompt.database import create_database_engine, create_session_factory, upgrade_database
 from frame2prompt.domain import CompileRequest, SceneSpec
 from frame2prompt.logging import configure_logging, event
-from frame2prompt.models import Base
 from frame2prompt.pipeline import (
     PipelineError,
     detect_scenes,
@@ -42,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         config.storage_root.mkdir(parents=True, exist_ok=True)
-        Base.metadata.create_all(engine)
+        upgrade_database(config.resolved_database_url)
         app.state.store = SqlStore(create_session_factory(engine))
         event(logger, "application_started", local_only=config.local_only)
         yield
