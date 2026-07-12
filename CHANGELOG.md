@@ -6,6 +6,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 
 - Require staged code changes to include tests and documentation/changelog updates through the local change-control hook.
 - Store local media by project and content hash, deduplicate repeat uploads, and permit only configured local browser origins.
+- Add Playwright Chromium coverage for the browser project-creation and upload-readiness flow.
 
 ## [0.1.0] - 2026-07-12
 

@@ -30,14 +30,22 @@ export default function Home() {
 
   async function createProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const response = await fetch(`${apiBase}/projects`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: projectName }),
-    });
-    const project = await response.json();
-    setProjectId(project.id);
-    setStatus(`Project “${project.name}” is ready.`);
+    try {
+      const response = await fetch(`${apiBase}/projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: projectName }),
+      });
+      const project = await response.json();
+      if (!response.ok) {
+        setStatus(project.detail ?? "Project creation failed.");
+        return;
+      }
+      setProjectId(project.id);
+      setStatus(`Project “${project.name}” is ready.`);
+    } catch {
+      setStatus("Could not connect to the local API. Check that it is running.");
+    }
   }
 
   async function upload(file: File) {

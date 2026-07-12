@@ -11,7 +11,8 @@ This document is the authoritative list of known functional and engineering limi
 | Metadata, proxy, representative keyframe | FFmpeg integration fixture test | Proxy failure is skipped rather than retried. |
 | Scene detection | PySceneDetect integration fixture test | The pipeline falls back to one scene if detection fails. |
 | SceneSpec and deterministic compiler | Domain/compiler unit tests | Only generic profiles are verified. |
-| Local API and browser build | FastAPI tests; `npm run lint`, `npm run build` | No browser-driven test has been run. |
+| Local API, browser build, and project setup | FastAPI tests; Next lint/build; Playwright Chromium | Full browser file upload/timeline coverage remains pending. |
+| Browser project setup and upload readiness | Playwright Chromium test | Full browser file-upload/scene-timeline flow still awaits a checked-in legal fixture; API connectivity errors are shown to the user. |
 | Project/hash-organized local media and repeat-upload reuse | Pipeline/API tests | Dedupe is scoped to a project and synchronous. |
 
 ## Not implemented
@@ -21,7 +22,7 @@ This document is the authoritative list of known functional and engineering limi
 - Any real VLM/local video model, OpenAI-compatible client, cloud-transfer warning UI, provider run, or automatic SceneSpec analysis. The UI only supports manual summary editing.
 - Optical flow, lens/motion inference, feature matching, palette/contrast/blur measurements, audio analysis, or frame-range evidence generation.
 - Langfuse, Promptfoo, Qdrant, DSPy, commercial generation providers, generation comparison, multi-user access, auth, or deletion confirmation/audit events.
-- Frontend component tests, Playwright coverage, Docker Compose execution, or GitHub Actions execution.
+- Frontend component tests, full browser upload/timeline coverage, Docker Compose execution, or GitHub Actions execution.
 
 ## Known risks
 
