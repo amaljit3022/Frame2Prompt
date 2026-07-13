@@ -5,6 +5,7 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 ## [Unreleased]
 
 - Documentation: add a public guide for the supported local-first workflow, media handling, and MVP boundaries.
+- Documentation: expand the public guide with setup, configuration, privacy, output, and contribution reference material.
 
 ## [0.1.1] - 2026-07-13
 
