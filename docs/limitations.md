@@ -12,7 +12,7 @@ This document is the authoritative list of known functional and engineering limi
 | Scene detection | PySceneDetect integration fixture test | The pipeline falls back to one scene if detection fails. |
 | SceneSpec and deterministic compiler | Domain/compiler unit tests | Only generic profiles are verified. |
 | Local API, browser build, project setup, and video timeline | FastAPI tests; Next lint/build; Playwright Chromium | Browser test uses a synthetic fixture; real-world browser performance is untested. |
-| Browser video upload and scene timeline | Playwright Chromium test | API connectivity errors are shown to the user; VLM analysis remains unavailable. |
+| Browser video upload, scene timeline, and representative-keyframe preview | Playwright Chromium test | API connectivity errors are shown to the user; VLM analysis remains unavailable. |
 | Project/hash-organized local media and repeat-upload reuse | Pipeline/API tests | Dedupe is scoped to a project and synchronous. |
 | Local keyframe palette, lighting, and texture measurements | Pipeline/domain tests | Measurements are broad pixel statistics, not semantic scene understanding. |
 | Browser editing of prompt-driving SceneSpec fields | Playwright Chromium test | Input values are editable; full revision-history browsing UI is not yet implemented. |

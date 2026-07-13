@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from frame2prompt.compiler import compile_prompt
@@ -150,6 +151,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return app.state.store.scene(scene_id)
         except KeyError as exc:
             raise HTTPException(404, "Scene not found") from exc
+
+    @app.get("/scenes/{scene_id}/keyframe")
+    def get_scene_keyframe(scene_id: str) -> FileResponse:
+        try:
+            keyframe = Path(app.state.store.scene_keyframe_path(scene_id)).resolve()
+        except KeyError as exc:
+            raise HTTPException(404, "Scene not found") from exc
+        derived_root = config.derived_root.resolve()
+        if (
+            not keyframe.is_relative_to(derived_root)
+            or keyframe.suffix.lower() not in {".jpg", ".jpeg"}
+            or not keyframe.is_file()
+        ):
+            event(logger, "keyframe_unavailable", scene_id=scene_id)
+            raise HTTPException(404, "Keyframe not found")
+        event(logger, "keyframe_served", scene_id=scene_id)
+        return FileResponse(keyframe, media_type="image/jpeg", filename=f"{scene_id}.jpg")
 
     @app.put("/scenes/{scene_id}/scene-spec")
     def save_scene_spec(scene_id: str, payload: SceneSpecInput) -> dict:

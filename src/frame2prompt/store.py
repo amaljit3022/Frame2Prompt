@@ -77,7 +77,10 @@ class SqlStore:
                         stage=record["stage"],
                     )
                 )
-        return scenes
+        return [
+            {key: value for key, value in record.items() if key != "keyframe_path"}
+            for record in scenes
+        ]
 
     def scene(self, scene_id: str) -> dict[str, Any]:
         with self.sessions() as session:
@@ -85,6 +88,13 @@ class SqlStore:
             if not scene:
                 raise KeyError(scene_id)
             return self._scene_record(scene)
+
+    def scene_keyframe_path(self, scene_id: str) -> str:
+        with self.sessions() as session:
+            scene = session.get(Scene, scene_id)
+            if not scene:
+                raise KeyError(scene_id)
+            return scene.keyframe_path
 
     def update_scene(self, scene_id: str, values: dict[str, Any]) -> dict[str, Any]:
         with self.sessions.begin() as session:
@@ -160,7 +170,6 @@ class SqlStore:
             "media_id": scene.media_id,
             "start_seconds": scene.start_seconds,
             "end_seconds": scene.end_seconds,
-            "keyframe_path": scene.keyframe_path,
             "reference_image_path": scene.reference_image_path,
             "scene_spec": scene.scene_spec_json,
             "stage": scene.stage,
