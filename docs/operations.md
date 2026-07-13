@@ -15,13 +15,15 @@ Run `docker compose up --build` from `PROJECT_ROOT` to start the API, web app, a
 
 Reference photos are optional user-owned JPG, PNG, or WebP files. The browser stores them locally after validation and adds first-frame guidance to the prompt; it does not upload them to any AI provider. `FRAME2PROMPT_MAX_REFERENCE_IMAGE_BYTES` defaults to 20 MiB.
 
+After a successful video upload, selecting a scene displays its representative keyframe. The browser loads `GET /scenes/{scene_id}/keyframe`; it serves only a generated JPEG verified to remain below the configured derived-media root. It never serves the original upload or exposes a local filesystem path.
+
 After Compose is healthy, run `npm run test:docker` from `web` to execute the Chromium upload-to-timeline flow against the running containers at `127.0.0.1:47181`. It creates synthetic test data in the Docker volumes; use `docker compose down -v` only if you want to remove that test data as well.
 
 ## Logging contract
 
 The API writes one JSON object per line to stdout. Every entry contains `timestamp`, `level`, `logger`, and `message`; pipeline entries also contain a safe `context` object. Never log request bodies, provider credentials, upload contents, or absolute original-media paths.
 
-Expected messages include `application_started`, `project_created`, `pipeline_stage_succeeded`, `pipeline_stage_completed`, `pipeline_stage_failed`, `cloud_transfer_rejected`, and `prompt_compiled`. Log context uses project IDs, scene IDs, content hashes, stage names, counts, and safe failure reasons.
+Expected messages include `application_started`, `project_created`, `pipeline_stage_succeeded`, `pipeline_stage_completed`, `pipeline_stage_failed`, `cloud_transfer_rejected`, `keyframe_served`, `keyframe_unavailable`, and `prompt_compiled`. Log context uses project IDs, scene IDs, content hashes, stage names, counts, and safe failure reasons.
 
 `FRAME2PROMPT_LOG_LEVEL` controls verbosity. Secret-looking context keys (`api_key`, `authorization`, `password`, `secret`, `token`) are redacted by the formatter; this is defense in depth, not permission to pass secrets into logs.
 
@@ -37,6 +39,7 @@ The PostgreSQL migration test uses `FRAME2PROMPT_TEST_POSTGRES_URL`; GitHub Acti
 | --- | --- | --- |
 | Upload rejected | JSON log `pipeline_stage_failed` reason | Verify extension, size, and `ffprobe -version`. |
 | No proxy | `pipeline_stage_completed` with `skipped` | Inspect local FFmpeg codec support; original media remains intact. |
+| Keyframe preview unavailable | `keyframe_unavailable` with the scene ID | Re-run the upload after confirming FFmpeg can extract representative frames; originals remain unchanged. |
 | One scene for a multi-cut video | No detector-specific error is currently retained | Re-run fixture/manual reproduction; implement explicit detector failure persistence. |
 | UI cannot reach API | Browser network request and API `/health` | Set `NEXT_PUBLIC_API_URL`; add CORS only as a scoped future change. |
 

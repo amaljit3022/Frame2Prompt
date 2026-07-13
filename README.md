@@ -8,7 +8,7 @@ Local-first reference-video analysis for turning authorised footage into editabl
 | --- | --- |
 | Research and architecture baseline | Implemented |
 | Core API, media pipeline, SceneSpec and prompt compiler | Implemented in MVP slice |
-| Browser timeline/editor | Partially implemented MVP interface |
+| Browser timeline/editor | Implemented MVP interface with representative-keyframe preview and SceneSpec editing |
 | Cloud VLMs, Langfuse, Promptfoo, Qdrant, DSPy | Optional/planned; disabled by default |
 | Commercial generation APIs and collaboration | Planned; out of scope |
 

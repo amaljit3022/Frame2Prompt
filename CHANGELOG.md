@@ -4,21 +4,20 @@ This project follows Keep a Changelog and Semantic Versioning. Entries name the 
 
 ## [Unreleased]
 
-- Render each selected scene's representative keyframe through a constrained local API endpoint, without exposing filesystem paths to the browser.
-- Require staged code changes to include tests and documentation/changelog updates through the local change-control hook.
-- Store local media by project and content hash, deduplicate repeat uploads, and permit only configured local browser origins.
-- Add Playwright Chromium coverage for the browser project-creation and upload-readiness flow.
-- Verify synthetic-video upload through scene/keyframe timeline rendering in Playwright.
-- Populate initial SceneSpec palette, lighting, and texture from local OpenCV keyframe measurements.
-- Expose all prompt-driving SceneSpec fields for browser editing while preserving replaced observations in field history.
-- Render and reload versioned compiled prompt assets in the browser.
-- Export a SceneSpec and all saved prompt versions as JSON or Markdown from the browser.
-- Add a simple Docker Compose API/web/PostgreSQL stack using dedicated loopback ports.
-- Declare the API's Uvicorn runtime dependency so the Docker API image starts independently of local global packages.
-- Make Alembic migration discovery work from the packaged Docker API image.
-- Replace the ambiguous hidden upload control with an explicit project-gated file-picker button and failure feedback.
-- Add a Playwright profile that verifies the upload workflow against the running Docker containers.
-- Allow a user-owned local reference photo to guide first-frame instructions without any automatic provider upload.
+## [0.1.1] - 2026-07-13
+
+- `4c3c936` — Add structured operational logging and handoff documentation.
+- `2bfbcf4` — Persist core projects, media, jobs, scenes, and prompt versions transactionally.
+- `b45f704`, `ffa246b` — Add Alembic migrations with SQLite and PostgreSQL verification.
+- `9a90a55` — Enforce Git-based change control for staged source changes.
+- `07a0a4a` — Organize, validate, and deduplicate local media by project and content hash.
+- `44c9845`, `96352c2` — Cover browser project creation and video upload through the scene timeline.
+- `d3d5456` — Populate local palette, lighting, and texture observations from representative keyframes.
+- `8d1ff07` — Expose prompt-driving SceneSpec fields for browser editing with observation history.
+- `b7cadaf`, `54e82b4` — Render versioned prompt assets and export SceneSpec/prompt bundles.
+- `95dbedf`, `d26829b`, `14f779c` — Add the Docker stack, explicit upload control, and Docker browser verification.
+- `58bf20d` — Add local-only reference photo attachment and first-frame guidance.
+- `698f1ac` — Render selected representative keyframes through a constrained local API endpoint without exposing filesystem paths.
 
 ## [0.1.0] - 2026-07-12
 
