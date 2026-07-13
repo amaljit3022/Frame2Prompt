@@ -14,6 +14,9 @@ Local-first reference-video analysis for turning authorised footage into editabl
 
 See [architecture overview](docs/architecture/overview.md), [roadmap](docs/roadmap.md), and [third-party register](THIRD_PARTY_COMPONENTS.md).
 
+For a concise, public-facing explanation of the supported workflow, local media
+handling, and MVP boundaries, read the [Frame2Prompt public guide](docs/public-guide.md).
+
 Read [limitations](docs/limitations.md) before operating or extending the MVP, and use the [operator guide](docs/operations.md) for reproducible setup and log interpretation.
 
 ## Safety and scope
